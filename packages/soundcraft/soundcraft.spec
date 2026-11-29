@@ -15,7 +15,7 @@
 ExclusiveArch:  x86_64
 
 Name:           soundcraft
-Version:        0.20.1
+Version:        0.21.0
 Release:        0
 Summary:        Digital audio workstation with multitrack editing, mixer and MIDI
 
