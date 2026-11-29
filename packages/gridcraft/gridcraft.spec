@@ -14,7 +14,7 @@
 ExclusiveArch:  x86_64
 
 Name:           gridcraft
-Version:        0.19.1
+Version:        0.20.0
 Release:        0
 Summary:        Spreadsheet with formulas, charts and pivot tables
 License:        MIT OR Apache-2.0
