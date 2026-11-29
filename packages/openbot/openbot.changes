@@ -1,0 +1,5 @@
+-------------------------------------------------------------------
+Sat Nov 29 17:00:00 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Initial package of openbot 0.81.2: repackage of the upstream AppImage
+  (bundled Electron runtime).

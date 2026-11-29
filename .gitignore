@@ -5,6 +5,7 @@
 *.tgz
 *.obscpio
 *.whl
+*.AppImage
 node_modules/
 *.rpm
 *.log

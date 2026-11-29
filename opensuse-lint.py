@@ -278,6 +278,9 @@ PREBUILT_ORIGIN = {
     "opencode-desktop": "electron",
     "desktop-plus": "electron",
     "hydra-launcher": "electron",
+    # AppImage repackage of the upstream Electron bundle (strip disabled in
+    # the spec: stripping corrupts the embedded snapshot)
+    "openbot": "electron",
     # upstream-RPM repackage of the official Rust/Tauri binary: strip-safe
     "limusic": "rust",
     # upstream-RPM repackage bundling a JVM + Skiko (Skia) tree: strip off,
