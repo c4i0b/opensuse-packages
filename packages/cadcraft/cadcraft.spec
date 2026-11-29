@@ -15,7 +15,7 @@
 ExclusiveArch:  x86_64
 
 Name:           cadcraft
-Version:        0.20.1
+Version:        0.21.0
 Release:        0
 Summary:        2D/3D CAD and drafting application with DXF and DWG support
 License:        MIT OR Apache-2.0
