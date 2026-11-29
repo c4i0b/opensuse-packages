@@ -267,41 +267,50 @@ def _is_section(line: str) -> bool:
 # get corrupted by stripping. Go/Rust/Electron binaries are strip-safe and must
 # NOT be flagged. Register new prebuilt packages here so the lint knows what to
 # check for; unknown prebuilts get a WARN asking to be classified.
+#
+# Naming rule (red: check_prebuilt_bin_name): a registry entry that is a pure
+# upstream-artifact repackage (no real %build) must be named <name>-bin; the
+# plain name is reserved for source builds. Dependency-bundling models that
+# assemble from package registries with a real %build (npm-bundle,
+# bundled-venv) are not artifact repackages and keep plain names — that is why
+# rea-agents and hermes-agent are exempt below. openclaw is noarch, exempt.
 PREBUILT_ORIGIN = {
     # upstream-RPM repackage: Electron bundle under
     # %{_libdir}, strip disabled in the spec itself (stripping corrupts the
     # embedded snapshot). superfile/television/ytm-player build from source
     # since 2026-11 — no prebuilt registry entries left.
-    "pear-desktop": "electron",
+    "pear-desktop-bin": "electron",
     # rpm-repackage of the upstream Electron bundles (strip disabled in each
     # spec: stripping corrupts the embedded snapshot)
-    "opencode-desktop": "electron",
-    "desktop-plus": "electron",
-    "hydra-launcher": "electron",
+    "opencode-desktop-bin": "electron",
+    "desktop-plus-bin": "electron",
+    "hydra-launcher-bin": "electron",
     # AppImage repackage of the upstream Electron bundle (strip disabled in
     # the spec: stripping corrupts the embedded snapshot)
-    "openbot": "electron",
+    "openbot-bin": "electron",
     # upstream-RPM repackage of the official Rust/Tauri binary: strip-safe
-    "limusic": "rust",
+    "limusic-bin": "rust",
     # upstream-RPM repackage bundling a JVM + Skiko (Skia) tree: strip off,
     # tree kept byte-identical
-    "spotube": "native",
+    "spotube-bin": "native",
     # upstream release tarball with mixed C/Go prebuilt ELFs (32-bit
     # Ventoy2Disk, Go web UI): strip-safe, spec disables strip to keep the
     # upstream tree byte-identical
-    "ventoy": "native",
+    "ventoy-bin": "native",
     # bun-compiled single-file executables (payload appended after the ELF
     # section strip removes): spec carries __os_install_post %{nil}
-    "omo": "bun",
-    # npm prebuilds (@lydell/node-pty ELF addons): strip-safe native ELFs
+    "omo-bin": "bun",
+    # npm prebuilds (@lydell/node-pty ELF addons): strip-safe native ELFs;
+    # npm-bundle model with a real %build, plain name by the naming rule
     "rea-agents": "native",
     # manylinux wheels installed into the vendored venv: strip-safe .so
-    # payloads (openclaw is noarch, exempt from this check)
+    # payloads; bundled-venv model with a real %build, plain name (openclaw
+    # is noarch, exempt from this check)
     "hermes-agent": "native",
     # upstream single-file .NET publish: the whole runtime + managed payload
     # are appended to the apphost ELF, so the spec keeps the tree
     # byte-identical (strip disabled)
-    "phonebox": "dotnet",
+    "phonebox-bin": "dotnet",
 }
 
 _STRIP_GUARD = re.compile(
@@ -345,8 +354,8 @@ def check_prebuilt_strip(spec: SpecModel) -> list[Finding]:
     if origin is None:
         return [Finding(WARN, "prebuilt-unclassified",
             f"prebuilt binary Source + no real %build: classify `{name}` in PREBUILT_ORIGIN "
-            "(opensuse-lint.py) — 'bun' needs %global __os_install_post %{nil}, "
-            "any other origin (go/rust/electron) is strip-safe")]
+            "(opensuse-lint.py) and name it `<name>-bin` — 'bun' needs "
+            "%global __os_install_post %{nil}, any other origin (go/rust/electron) is strip-safe")]
     if origin != "bun":
         return []
     if _STRIP_GUARD.search(spec.text):
@@ -354,6 +363,24 @@ def check_prebuilt_strip(spec: SpecModel) -> list[Finding]:
     return [Finding(FAIL, "prebuilt-strip",
         "Bun-compiled prebuilt binary missing `%global __os_install_post %{nil}` — "
         "OBS brp-strip would corrupt the appended payload")]
+
+
+def check_prebuilt_bin_name(spec: SpecModel) -> list[Finding]:
+    # Red: pure upstream-artifact repackages are -bin packages. Registry
+    # entries with a real %build (npm-bundle/bundled-venv: rea-agents,
+    # hermes-agent) assemble from package registries and keep plain names;
+    # everything else in PREBUILT_ORIGIN repackages upstream's finished
+    # release artifact and must carry the suffix. Renames pair with
+    # Provides/Obsoletes so zypper migrates installed systems.
+    name = spec.path.parent.name
+    if name not in PREBUILT_ORIGIN or name.endswith("-bin"):
+        return []
+    if _real_build(spec.lines):
+        return []
+    return [Finding(FAIL, "prebuilt-bin-name",
+        f"`{name}` is a pure prebuilt repackage (PREBUILT_ORIGIN, no real %build) "
+        f"but is not named `{name}-bin` — the plain name is reserved for source "
+        "builds (rename with Provides/Obsoletes, see conventions.md)")]
 
 
 def check_exclusivearch(spec: SpecModel) -> list[Finding]:
@@ -825,6 +852,7 @@ _CHECKS = [
     check_manifest_requires,
     check_dir_ownership,
     check_prebuilt_strip,
+    check_prebuilt_bin_name,
     check_exclusivearch,
     check_go_modules_toolchain,
     check_go_directive_clamp,

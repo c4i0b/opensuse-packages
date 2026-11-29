@@ -1,0 +1,3 @@
+# upstream product vocabulary the spellchecker does not know (music-app
+# terms in %description)
+addFilter("limusic-bin.*spelling-error.*(gapless|scrobbling)")

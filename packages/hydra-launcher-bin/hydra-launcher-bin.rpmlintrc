@@ -1,0 +1,24 @@
+# Bundled Electron tree inside /usr/lib/hydra-launcher: upstream ships
+# node headers (.h/.c), npm scripts and helper ELFs we neither strip nor
+# want rpm to treat as system libraries.
+addFilter("hydra-launcher-bin.*devel-file-in-non-devel-package")
+addFilter("hydra-launcher-bin.*env-script-interpreter")
+addFilter("hydra-launcher-bin.*non-executable-script")
+addFilter("hydra-launcher-bin.*script-without-shebang")
+addFilter("hydra-launcher-bin.*bin-sh-syntax-error")
+addFilter("hydra-launcher-bin.*missing-hash-section")
+addFilter("hydra-launcher-bin.*library-without-ldconfig-postun")
+addFilter("hydra-launcher-bin.*library-without-ldconfig-postin")
+addFilter("hydra-launcher-bin.*hidden-file-or-dir")
+addFilter("hydra-launcher-bin.*binary-or-shlib-calls-gethostbyname")
+addFilter("hydra-launcher-bin.*unstripped-binary-or-object")
+# resources/legendary embeds a private python/tcl runtime: stub .pyi files,
+# static archives, rpath pointing at its own /tools/deps (never system)
+addFilter("hydra-launcher-bin.*zero-length /usr/lib64/hydra-launcher/resources/legendary/")
+addFilter("hydra-launcher-bin.*statically-linked-binary /usr/lib64/hydra-launcher/resources/7zzs")
+addFilter("hydra-launcher-bin.*static-library-without-debuginfo")
+addFilter("hydra-launcher-bin.*shared-library-not-executable /usr/lib64/hydra-launcher/resources/app.asar.unpacked/")
+addFilter("hydra-launcher-bin.*binary-or-shlib-defines-rpath /usr/lib64/hydra-launcher/resources/legendary/")
+# bundled ELFs' own requires are excluded; the host libs they dlopen are
+# declared explicitly on the package
+addFilter("hydra-launcher-bin.*explicit-lib-dependency")

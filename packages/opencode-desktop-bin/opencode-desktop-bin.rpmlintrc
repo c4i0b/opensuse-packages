@@ -1,0 +1,6 @@
+# Bundled Electron tree: system-library deps declared explicitly (bundled
+# ELFs' own requires are excluded), upstream asar ships a zero-length
+# placeholder module stub.
+addFilter("opencode-desktop-bin.*explicit-lib-dependency")
+addFilter("opencode-desktop-bin.*zero-length /usr/lib64/opencode-desktop/")
+addFilter("opencode-desktop-bin.*unstripped-binary-or-object")

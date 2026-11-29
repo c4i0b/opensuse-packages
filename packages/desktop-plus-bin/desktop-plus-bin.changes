@@ -1,0 +1,26 @@
+-------------------------------------------------------------------
+Sun Nov 29 19:47:02 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Rename the package to desktop-plus-bin: the -bin suffix marks the pure
+  upstream prebuilt repackage. The plain-named package was removed
+  from OBS; Provides/Obsoletes auto-migrate installed systems.
+
+-------------------------------------------------------------------
+Fri Nov 27 01:06:34 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 3.7.1.0
+
+-------------------------------------------------------------------
+Sun Nov 15 23:17:11 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 3.6.12.0
+
+-------------------------------------------------------------------
+Sat Nov 14 00:07:56 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Drop aarch64: x86_64-only project.
+
+-------------------------------------------------------------------
+Fri Nov 13 21:50:19 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Initial package of desktop-plus 3.6.11.0.

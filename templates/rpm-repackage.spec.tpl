@@ -1,4 +1,4 @@
-# Template: upstream-RPM repackage (validated by packages/pear-desktop).
+# Template: upstream-RPM repackage (-bin package; validated by packages/pear-desktop-bin).
 # Model: NOT a source compile — Source0 is the official upstream x86_64 RPM;
 # %prep unpacks it with rpm2archive and %install re-bundles the payload under
 # %_libdir with a wrapper in %_bindir.

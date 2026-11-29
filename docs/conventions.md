@@ -45,8 +45,16 @@ no longer `-bin`-only:
   upstream-RPM repackage (template `rpm-repackage.spec.tpl`), never as a
   source compile. Strip must be disabled in the spec: stripping corrupts
   the embedded snapshot (fedora-packages red).
-- `-bin` suffix is gone; the only prebuilt registry entry left is
-  `pear-desktop` (`PREBUILT_ORIGIN` in `opensuse-lint.py`).
+- Prebuilt repackages are `-bin` packages: when the package is upstream's
+  finished release artifact (Electron bundle, upstream RPM/AppImage/
+  .NET single-file, Ventoy's release tree) rather than anything compiled
+  here, name it `<name>-bin`, register the origin in `PREBUILT_ORIGIN`
+  (`opensuse-lint.py`) and migrate users with `Provides:`/
+  `Obsoletes:` on the old plain name. The linter FAILs a registry
+  repackage without the suffix. Dependency-bundling models that
+  assemble from package registries with a real `%build` (npm-bundle:
+  rea-agents; bundled-venv: hermes-agent, openclaw) are not artifact
+  repackages and keep plain names.
 - Toolchains (`rustc`/`go`/`python`) come from the distro; never pin a
   compiler version in a spec.
 

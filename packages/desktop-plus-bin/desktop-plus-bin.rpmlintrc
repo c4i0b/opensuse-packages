@@ -1,0 +1,7 @@
+# Bundled Electron/Node tree under /usr/lib: its ELFs' system-library deps
+# are declared explicitly on the package, and the tree ships upstream's
+# static helpers (git-lfs) and non-script text files (NOTICE) as-is.
+addFilter("desktop-plus-bin.*explicit-lib-dependency")
+addFilter("desktop-plus-bin.*statically-linked-binary /usr/lib/desktop-plus/resources/app/git/")
+addFilter("desktop-plus-bin.*script-without-shebang /usr/lib/desktop-plus/resources/app/git/")
+addFilter("desktop-plus-bin.*unstripped-binary-or-object")

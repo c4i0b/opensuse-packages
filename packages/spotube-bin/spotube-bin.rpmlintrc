@@ -1,0 +1,14 @@
+# The bundled JVM/Skiko tree must not be stripped (upstream prebuilt tree
+# kept byte-identical) and its ELFs live under %_libdir, so their
+# system-library deps are declared explicitly on the package — rpmlint
+# cannot see that intent.
+addFilter("spotube-bin.*unstripped-binary-or-object")
+addFilter("spotube-bin.*explicit-lib-dependency")
+# Bundled upstream JVM/Skiko tree, kept byte-identical: its quirks are
+# upstream's, not fixable in the repackage
+addFilter("spotube-bin.*shared-library-not-executable /usr/lib64/spotube/lib/")
+addFilter("spotube-bin.*no-soname /usr/lib64/spotube/lib/")
+addFilter("spotube-bin.*missing-hash-section /usr/lib64/spotube/")
+addFilter("spotube-bin.*hidden-file-or-dir /usr/lib64/spotube/.nucleus-executable-type")
+# upstream brand the spellchecker does not know (Summary)
+addFilter("spotube-bin.*spelling-error.*Spotify")

@@ -1,0 +1,19 @@
+-------------------------------------------------------------------
+Sun Nov 29 19:47:02 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Rename the package to phonebox-bin: the -bin suffix marks the pure
+  upstream prebuilt repackage. The plain-named package was removed
+  from OBS; Provides/Obsoletes auto-migrate installed systems.
+
+-------------------------------------------------------------------
+Mon Nov 23 22:46:00 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to version 0.9.29.
+
+-------------------------------------------------------------------
+Sat Nov 22 00:00:00 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Initial package of phonebox 0.9.27: repackage of the upstream
+  single-file .NET 10 publish (runtime bundled in the ELF, strip off),
+  wrapper in %_bindir plus a systemd user unit mirroring upstream's
+  setup.sh.
