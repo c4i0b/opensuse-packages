@@ -1,5 +1,5 @@
 Name:           filmcraft
-Version:        0.20.1
+Version:        0.21.0
 Release:        0
 Summary:        Nonlinear video editor with timeline, color and audio tools
 License:        MIT OR Apache-2.0
