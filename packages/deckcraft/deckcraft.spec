@@ -1,5 +1,5 @@
 Name:           deckcraft
-Version:        0.18.1
+Version:        0.20.0
 Release:        0
 Summary:        Presentation designer with themes, animations and pptx support
 License:        MIT OR Apache-2.0
