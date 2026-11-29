@@ -1,5 +1,5 @@
 Name:           lightcraft
-Version:        0.21.1
+Version:        0.22.0
 Release:        0
 Summary:        Non-destructive photo library and raw developer
 
