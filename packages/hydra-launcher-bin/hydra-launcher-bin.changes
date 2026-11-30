@@ -1,4 +1,9 @@
 -------------------------------------------------------------------
+Mon Nov 30 10:05:45 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 4.4.2
+
+-------------------------------------------------------------------
 Sun Nov 29 19:47:02 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Rename the package to hydra-launcher-bin: the -bin suffix marks the pure
