@@ -11,7 +11,7 @@
 ExclusiveArch:  x86_64
 
 Name:           openbot-bin
-Version:        0.81.2
+Version:        0.81.3
 Release:        0
 Summary:        Local-first desktop workspace for persistent AI teammates (Electron)
 License:        PolyForm-Noncommercial-1.0.0
