@@ -243,6 +243,83 @@ def check_dir_ownership(spec: SpecModel) -> list[Finding]:
     return out
 
 
+_ICON_FILES_RE = re.compile(r"^%\{_datadir\}/icons/hicolor/\*/apps/(.+?)\s*$")
+_ICON_LOOP_RE = re.compile(r"^for\s+\w+\s+in\s+(.+?)\s*;\s*do\b")
+
+
+def _icon_loops_installed(spec: SpecModel) -> dict[int, list[str]]:
+    """hicolor/*/apps/ glob tails copied into the buildroot, by line."""
+    installed: dict[int, list[str]] = {}
+    in_install = False
+    for i, line in enumerate(spec.lines):
+        if _is_section(line):
+            in_install = line.strip().lower().startswith("%install")
+            continue
+        if not in_install:
+            continue
+        m = _ICON_LOOP_RE.match(line.strip())
+        if not m:
+            continue
+        tails = [g.split("hicolor/*/apps/", 1)[1]
+                 for g in m.group(1).split()
+                 if "hicolor/*/apps/" in g and not g.startswith("%{")]
+        if not tails:
+            continue
+        # only loops that copy into the buildroot hicolor tree
+        body = spec.lines[i + 1:i + 6]
+        if any("%{_datadir}/icons/hicolor" in b for b in body):
+            installed[i + 1] = tails
+    return installed
+
+
+def _icon_globs_owned(spec: SpecModel) -> set[str]:
+    """hicolor/*/apps/ glob tails claimed in %files (non-%dir lines)."""
+    owned: set[str] = set()
+    in_files = False
+    for line in spec.lines:
+        if _is_section(line):
+            in_files = line.strip().lower().startswith("%files")
+            continue
+        if not in_files:
+            continue
+        s = line.strip()
+        if s.startswith(("#", "%dir", "%doc", "%license")):
+            continue
+        m = _ICON_FILES_RE.match(s)
+        if m:
+            owned.add(m.group(1))
+    return owned
+
+
+def check_icon_glob_symmetry(spec: SpecModel) -> list[Finding]:
+    # red: soundcraft 0.21.0 grew an extra icon variant in
+    # assets/app-icon/hicolor/256x256/apps/ (ai.storyteller.soundcraft-
+    # nightly.png): the %install loop copied EVERY file there while %files
+    # owned only %{desktop_id}.*, so the OBS build FAILED with
+    # "Installed (but unpackaged) file(s)". Install loop and %files claim
+    # must glob the same width (see templates/rust-gui.spec.tpl): both
+    # "%{desktop_id}.*" when the app id is stable, or both "*" when it
+    # drifts between releases (solidcraft model).
+    installed = _icon_loops_installed(spec)
+    if not installed:
+        return []
+    owned = _icon_globs_owned(spec)
+    out = []
+    for line_no, tails in installed.items():
+        for tail in tails:
+            if tail in owned or "*" in owned:
+                continue
+            owned_desc = ", ".join(sorted(owned)) or "nothing"
+            out.append(Finding(FAIL, "icon-glob-drift",
+                f"%install icon loop copies hicolor/*/apps/{tail} but "
+                f"%files owns only [{owned_desc}] — an upstream icon "
+                "variant (soundcraft grew a -nightly PNG) installs "
+                "unpackaged and the OBS build FAILs with 'Installed "
+                "(but unpackaged) file(s)'. Make both globs the same "
+                "width: %{desktop_id}.* or plain *.", line=line_no))
+    return out
+
+
 _SECTION_RE = re.compile(r"^%([a-zA-Z]+)\b")
 
 # rpm pseudo-sections that terminate the previous section while scanning
@@ -851,6 +928,7 @@ _CHECKS = [
     check_pyproject_flavor,
     check_manifest_requires,
     check_dir_ownership,
+    check_icon_glob_symmetry,
     check_prebuilt_strip,
     check_prebuilt_bin_name,
     check_exclusivearch,

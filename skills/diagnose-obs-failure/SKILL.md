@@ -38,6 +38,11 @@ is long, then work on the file.
   `%{_datadir}/icons/hicolor/*/apps/`, `%{_datadir}/zsh/` or
   `%{_datadir}/fish/` needs a `%dir` line in `%files`. OBS enforces this
   even when the parent package owns the tree.
+- **check-filelist FAILs on unpackaged icon variants.** An icon install
+  loop globbing `hicolor/*/apps/*` while `%files` owns a narrower glob
+  breaks the moment upstream ships an extra icon (soundcraft grew a
+  `-nightly` PNG). The linter's `icon-glob-drift` FAIL guards this — keep
+  the install loop and `%files` the same glob width.
 - **_service fetch failures.** A bad URL or a version mismatch between the
   spec `Version:` and the `_service` download URL returns an error page
   instead of a tarball. The validate CI job catches these on PRs, so a

@@ -72,8 +72,10 @@ install -Dpm 0755 target/release/%{name} %{buildroot}%{_bindir}/%{name}
 install -Dpm 0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/%{desktop_id}.desktop
 
 # upstream ships no scalable icon
-# ship whatever sizes upstream provides (they change between releases)
-for icon in assets/app-icon/hicolor/*/apps/*; do
+# ship whatever sizes upstream provides (they change between releases);
+# glob the desktop id, not everything: variant icons (e.g. a -nightly
+# PNG) would land unpackaged
+for icon in assets/app-icon/hicolor/*/apps/%{desktop_id}.*; do
     install -Dpm 0644 "$icon" "%{buildroot}%{_datadir}/icons/hicolor/${icon#assets/app-icon/hicolor/}"
 done
 

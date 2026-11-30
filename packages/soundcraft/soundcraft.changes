@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Mon Nov 30 23:32:29 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Fix OBS build failure: install only the icons matching the desktop id
+  (upstream 0.21.0 added an ai.storyteller.soundcraft-nightly.png variant
+  that %files did not own).
+
+-------------------------------------------------------------------
 Sun Nov 29 09:19:29 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Update to 0.21.0

@@ -151,8 +151,10 @@ install -Dpm 0755 target/release/%{name} %{buildroot}%{_bindir}/%{name}
 install -Dpm 0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/%{desktop_id}.desktop
 
 # ship whatever sizes upstream provides (they change between releases);
-# adjust the assets/ path to the upstream icon tree
-for icon in assets/app-icon/hicolor/*/apps/*; do
+# adjust the assets/ path to the upstream icon tree. Glob the desktop id,
+# never plain *: upstream may ship variant icons next to the stable one
+# (soundcraft grew a -nightly PNG) and every extra file lands unpackaged
+for icon in assets/app-icon/hicolor/*/apps/%{desktop_id}.*; do
     install -Dpm 0644 "$icon" "%{buildroot}%{_datadir}/icons/hicolor/${icon#assets/app-icon/hicolor/}"
 done
 
