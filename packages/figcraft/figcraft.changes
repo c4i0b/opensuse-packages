@@ -1,4 +1,9 @@
 -------------------------------------------------------------------
+Mon Nov 30 10:02:49 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 0.19.0
+
+-------------------------------------------------------------------
 Sat Nov 14 00:07:56 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Drop aarch64: x86_64-only project.
