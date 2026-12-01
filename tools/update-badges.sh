@@ -66,16 +66,32 @@ for result in tree.findall("result"):
         cells.setdefault((repo, arch), {})[status.get("package")] = status.get("code")
 
 BAD = {"failed", "broken", "unresolvable"}
-INFLIGHT = {"scheduled", "building", "sign", "dispatching", "blocked", "waiting"}
+# Canonical OBS codes (Buildresult::AVAIL_STATUS_VALUES). The old set
+# misspelled 'signing' as 'sign' and missed 'finished' (built+signed, the
+# scheduler has not flipped it to succeeded yet), so post-build states
+# rendered idle-grey for hours (red: 2026-12-01 09:05 snapshot — builds
+# finished 00:51, 26 badges grey and 59 yellow at 09:05). Any code that is
+# not succeeded, not BAD and not an off-state is transient by default:
+# future OBS codes render yellow, never grey.
+OFF = {"disabled", "excluded", "locked", "deleting"}
+
+def is_inflight(code):
+    return code not in BAD and code not in OFF and code != "succeeded"
 
 badges = Path(root) / "badges"
 badges.mkdir(exist_ok=True)
+
+state_changed = False  # any badge JSON/prune change moves the Updated stamp
 
 def write_badge(fname, label, message, color):
     import json
     payload = json.dumps({"schemaVersion": 1, "label": label,
                           "message": message, "color": color}) + "\n"
-    with open(badges / f"{fname}.json", "w") as f:
+    global state_changed
+    path = badges / f"{fname}.json"
+    if not path.exists() or path.read_text() != payload:
+        state_changed = True
+    with open(path, "w") as f:
         f.write(payload)
     return badge_rev(payload)
 
@@ -102,9 +118,9 @@ def repo_sort_key(repo):
 
 repo_lines = []
 for (repo, arch), pkgs in sorted(cells.items(), key=lambda kv: repo_sort_key(kv[0][0])):
-    ok = sum(c not in BAD and c not in INFLIGHT for c in pkgs.values())
+    ok = sum(c not in BAD and not is_inflight(c) for c in pkgs.values())
     bad = sum(c in BAD for c in pkgs.values())
-    inflight = sum(c in INFLIGHT for c in pkgs.values())
+    inflight = sum(is_inflight(c) for c in pkgs.values())
     color = "red" if bad else ("yellow" if inflight else "blue")
     # ok alone: the packages badge below carries the totals; the color is
     # the failure/in-flight signal
@@ -210,7 +226,7 @@ for pkg_dir in sorted(Path(root, "packages").iterdir()):
     # green-by-default
     if any(s in BAD for s in states):
         color = "red"
-    elif any(s in INFLIGHT for s in states):
+    elif any(is_inflight(s) for s in states):
         color = "yellow"
     elif states and all(s == "succeeded" for s in states):
         color = "blue"
@@ -230,6 +246,7 @@ expected = {"packages"} | {bname(r, a) for (r, a) in cells} | written
 for old in badges.glob("*.json"):
     if old.stem not in expected:
         old.unlink()
+        state_changed = True
 
 # ---- README blocks ---------------------------------------------------------
 readme = Path(root, "README.md")
@@ -247,7 +264,10 @@ text = replace_block(text, "repo-badges", repo_lines)
 text = replace_block(text, "package-badges", pkg_lines)
 
 # build-status: failures table + an Updated timestamp that only moves when
-# the status itself changed (last-STATE-CHANGE).
+# the status itself changed (last-STATE-CHANGE). State means the failures
+# table OR any badge content: color/version flips and prunes count too
+# (red: 2026-12-01 — colors flipped yellow→blue at 23:11 while the stamp
+# stayed 09:05 because only the empty table was compared).
 # The essence compare drops the WHOLE timestamp line: a bare text sub
 # leaves stray '*' making every refresh look like a state change.
 from datetime import datetime, timezone
@@ -279,7 +299,7 @@ if begin not in text or end not in text:
     sys.exit(f"README.md is missing the {begin}...{end} block")
 pre, rest = text.split(begin, 1)
 current, post = rest.split(end, 1)
-if essence(current) == essence(body):
+if essence(current) == essence(body) and not state_changed:
     block = current.strip("\n")  # unchanged status keeps its timestamp
 else:
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
