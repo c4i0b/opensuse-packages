@@ -15,7 +15,7 @@
 ExclusiveArch:  x86_64
 
 Name:           vectorcraft
-Version:        0.25.0
+Version:        0.25.1
 Release:        0
 Summary:        Vector art editor for illustrations, SVG and PDF
 
