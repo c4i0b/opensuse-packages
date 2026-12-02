@@ -10,6 +10,13 @@ on:
   schedule:
     - cron: "41 */2 * * *"
   workflow_dispatch:
+  # event-driven refresh, immune to the scheduler drops above (red:
+  # 2026-12-02 — the whole day's slots never fired): push-to-obs completing
+  # means a build wave just hit OBS; the settle phase rides the wave to
+  # completion before snapshotting
+  workflow_run:
+    workflows: [push-to-obs]
+    types: [completed]
 
 permissions:
   contents: write
@@ -23,8 +30,15 @@ concurrency:
 
 jobs:
   badges:
+    # workflow_run also fires on failed/skipped deliveries; only a
+    # successful completion means packages actually reached OBS
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # settle budget (45) + refresh headroom; a wave that outlasts it leaves
+    # yellows for the next event or cron run to flip
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # `bash <script>` instead of direct exec: immune to a lost +x bit
@@ -33,6 +47,8 @@ jobs:
         env:
           OBS_USER: ${{ secrets.OBS_USER }}
           OBS_PASSWORD: ${{ secrets.OBS_PASSWORD }}
+          BADGES_SETTLE_MINUTES: >-
+            ${{ github.event_name == 'workflow_run' && '45' || '0' }}
       # [skip ci] keeps the push from re-triggering validate; badge
       # commits never touch packages/, so push-to-obs resolves nothing
       - run: |

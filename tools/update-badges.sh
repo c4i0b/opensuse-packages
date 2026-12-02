@@ -55,15 +55,18 @@ def get(url, tries=3):
                 raise
             time.sleep(2 * (attempt + 1))
 
-tree = ET.fromstring(get(f"{api}/build/{project}/_result"))
-
 # repo/arch -> package -> status code
-cells = {}
-for result in tree.findall("result"):
-    repo = result.get("repository")
-    arch = result.get("arch")
-    for status in result.findall("status"):
-        cells.setdefault((repo, arch), {})[status.get("package")] = status.get("code")
+def fetch_cells():
+    tree = ET.fromstring(get(f"{api}/build/{project}/_result"))
+    out = {}
+    for result in tree.findall("result"):
+        repo = result.get("repository")
+        arch = result.get("arch")
+        for status in result.findall("status"):
+            out.setdefault((repo, arch), {})[status.get("package")] = status.get("code")
+    return out
+
+cells = fetch_cells()
 
 BAD = {"failed", "broken", "unresolvable"}
 # Canonical OBS codes (Buildresult::AVAIL_STATUS_VALUES). The old set
@@ -77,6 +80,33 @@ OFF = {"disabled", "excluded", "locked", "deleting"}
 
 def is_inflight(code):
     return code not in BAD and code not in OFF and code != "succeeded"
+
+# settle phase (env-gated; event-triggered runs only): GitHub's scheduler
+# drops scheduled runs for hours (red: 2026-12-02 — six every-2h slots
+# never fired while autoupdate, on an untouched cron, still delivered),
+# so push-to-obs completing is the reliable refresh trigger — but it lands
+# right as the build wave starts. Poll until every cell is final (two
+# consecutive quiet polls absorb the delivery-to-schedule gap) so one run
+# captures outcomes, not a mid-wave yellow snapshot
+settle_min = int(os.environ.get("BADGES_SETTLE_MINUTES", "0"))
+if settle_min:
+    import time
+    deadline = time.time() + settle_min * 60
+    quiet = 0
+    polls = 0
+    while time.time() < deadline:
+        live = sum(1 for pkgs in cells.values() for c in pkgs.values()
+                   if is_inflight(c))
+        polls += 1
+        print(f"settle poll {polls}: {live} in-flight cells", flush=True)
+        if live == 0:
+            quiet += 1
+            if quiet >= 2:
+                break
+        else:
+            quiet = 0
+        time.sleep(45)
+        cells = fetch_cells()
 
 badges = Path(root) / "badges"
 badges.mkdir(exist_ok=True)
