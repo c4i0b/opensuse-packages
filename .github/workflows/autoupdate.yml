@@ -21,6 +21,9 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        # the job pushes the bump branch with the ephemeral GITHUB_TOKEN;
+        # no artifacts are uploaded for it to leak into
+        # zizmor: ignore[artipacked] needed for the bump-branch git push
         with:
           fetch-depth: 0
       # `bash <script>` instead of direct exec: immune to a lost +x bit.

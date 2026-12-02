@@ -27,6 +27,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          # read-only job, no git push anywhere
+          persist-credentials: false
 
       # runs before package resolution: tools/tests changes with no package
       # changes still gate here (a gate nobody runs is not a gate — the

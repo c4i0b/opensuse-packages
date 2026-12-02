@@ -11,7 +11,10 @@ on:
   # bot merges are done by the auto-merge workflow with GITHUB_TOKEN, and
   # pushes created with GITHUB_TOKEN fire no `push` events — so bumps merged
   # since 2026-08 never reached OBS. workflow_run is the documented escape
-  # hatch: it fires even for GITHUB_TOKEN-driven completions.
+  # hatch: it fires even for GITHUB_TOKEN-driven completions. Same-repo
+  # workflows only, guarded by conclusion == success (red: three months of
+  # bumps never reached OBS).
+  # zizmor: ignore[dangerous-triggers] documented GITHUB_TOKEN escape
   workflow_run:
     workflows: [auto-merge, autoupdate]
     types: [completed]
@@ -53,6 +56,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          # delivery goes through osc (env secrets), never git push;
+          # `gh run list` authenticates via GH_TOKEN
+          persist-credentials: false
 
       - name: Resolve changed packages
         id: resolve

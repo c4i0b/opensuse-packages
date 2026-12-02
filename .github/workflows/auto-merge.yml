@@ -10,24 +10,35 @@ permissions:
 
 jobs:
   automerge:
-    if: github.actor == 'dependabot[bot]'
+    # pull_request event: the actor filter only selects PRs dependabot
+    # itself touched, and the merge below waits on green required checks
+    if: github.actor == 'dependabot[bot]'  # zizmor: ignore[bot-conditions]
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # gh authenticates via GH_TOKEN, no git push in this job
+          persist-credentials: false
 
       - name: Validate workflow YAML
         run: |
           set -euo pipefail
-          python3 -c "import glob,yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]"
+          python3 -c "import glob, yaml
+          [yaml.safe_load(open(f))
+              for f in glob.glob('.github/workflows/*.yml')]"
 
       - name: Wait for required checks (validate)
         # red: ytm-player 2.2.0 merged with validate red (404 asset)
-        run: gh pr checks ${{ github.event.pull_request.number }} --watch --fail-fast
+        run: |
+          gh pr checks ${{ github.event.pull_request.number }} \
+            --watch --fail-fast
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Auto-merge
-        run: gh pr merge ${{ github.event.pull_request.number }} --squash --delete-branch
+        run: |
+          gh pr merge ${{ github.event.pull_request.number }} \
+            --squash --delete-branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

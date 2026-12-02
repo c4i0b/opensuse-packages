@@ -13,7 +13,9 @@ on:
   # event-driven refresh, immune to the scheduler drops above (red:
   # 2026-12-02 — the whole day's slots never fired): push-to-obs completing
   # means a build wave just hit OBS; the settle phase rides the wave to
-  # completion before snapshotting
+  # completion before snapshotting. Same-repo workflow only, guarded by
+  # conclusion == success.
+  # zizmor: ignore[dangerous-triggers] documented GITHUB_TOKEN escape
   workflow_run:
     workflows: [push-to-obs]
     types: [completed]
@@ -41,6 +43,9 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        # the job pushes badge refresh commits with the ephemeral
+        # GITHUB_TOKEN; no artifacts are uploaded
+        # zizmor: ignore[artipacked] needed for the badge-commit git push
       # `bash <script>` instead of direct exec: immune to a lost +x bit
       # (red: both scheduled runs died with exit 126 on mode 644)
       - run: bash tools/update-badges.sh
