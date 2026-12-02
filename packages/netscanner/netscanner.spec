@@ -1,5 +1,5 @@
 Name:           netscanner
-Version:        0.6.43
+Version:        0.7.4
 Release:        0
 Summary:        Terminal network scanner and diagnostic tool with modern TUI
 License:        MIT
