@@ -21,7 +21,6 @@ packages to OBS, where they are built.
 <!-- repo-badges end -->
 
 <!-- build-status begin -->
-
 *Updated 2026-12-02 11:13 UTC*
 <!-- build-status end -->
 
