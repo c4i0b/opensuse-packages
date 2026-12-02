@@ -53,7 +53,7 @@ layout, quirks. Reference the UPSTREAM project by its GitHub URL
    Go context: Fedora's `go-vendor-tools` is the direct analogue of our
    client-side `vendor.tar.zst`.
 4. **Prebuilt policy**: if any Source is a prebuilt binary, the package must
-   be registered in `PREBUILT_ORIGIN` (opensuse-lint.py) with the right
+   be registered in `PREBUILT_ORIGIN` (tools/opensuse-lint.py) with the right
    origin — `bun` needs `%global __os_install_post %{nil}`; `electron`
    bundles disable strip; `go`/`rust` prebuilts are strip-safe. Check
    docs/packaging/general.md.

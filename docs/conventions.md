@@ -29,7 +29,7 @@ no longer `-bin`-only:
   list arches explicitly — `%{go_arches}` is undefined in the Tumbleweed
   prjconf (the linter FAILs on it). go_modules only works while go.mod's
   `go` directive is <= the Go on the OBS source-service host (which lags
-  the distro; `OBS_GO_MODULES_GO` in `opensuse-lint.py` is the ceiling and
+  the distro; `OBS_GO_MODULES_GO` in `tools/opensuse-lint.py` is the ceiling and
   the lint FAILs above it — red: nexttrace 1.7.6 needed go 1.27.3, the
   service host ran 1.26, package broken with no logfile). Above the
   ceiling: client-side `vendor.tar.zst` + `BuildRequires: zstd`, like
@@ -49,7 +49,7 @@ no longer `-bin`-only:
   finished release artifact (Electron bundle, upstream RPM/AppImage/
   .NET single-file, Ventoy's release tree) rather than anything compiled
   here, name it `<name>-bin`, register the origin in `PREBUILT_ORIGIN`
-  (`opensuse-lint.py`) and migrate users with `Provides:`/
+  (`tools/opensuse-lint.py`) and migrate users with `Provides:`/
   `Obsoletes:` on the old plain name. The linter FAILs a registry
   repackage without the suffix. Dependency-bundling models that
   assemble from package registries with a real `%build` (npm-bundle:
@@ -58,15 +58,11 @@ no longer `-bin`-only:
 - Toolchains (`rustc`/`go`/`python`) come from the distro; never pin a
   compiler version in a spec.
 
-### Source builds: rejected 2026-08, un-rejected 2026-11
+### Source builds: rejected then reversed
 
-The 2026-08 rejection (vendored deps gitignored, regenerated per dev
-machine, un-automatable) held while updates ran through Renovate PRs and
-the only known vendoring was client-side. Two things changed: OBS
-server-side services (`go_modules`) do the vendoring server-side for Go,
-and updates now run through our own autoupdate bot, which can be taught
-whatever the repo needs. The 2026-11 conversion validated the model end
-to end on OBS.
+Source builds were rejected 2026-08 (`-bin`-only) and un-rejected
+2026-11 when server-side vendoring and our own bot removed the blocker.
+History and strip conditions in [DECISIONS.md](../DECISIONS.md).
 
 ## Before adding a package: official-repo gap check
 

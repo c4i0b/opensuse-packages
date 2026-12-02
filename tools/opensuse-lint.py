@@ -2,12 +2,18 @@
 """opensuse-packages spec linter — catches CI-only mistakes locally.
 
 Usage:
-  opensuse-lint.py             DEFAULT: uncommitted working tree
-  opensuse-lint.py --all       lint every spec under packages/
-  opensuse-lint.py <spec>...   lint specific spec paths
+  tools/opensuse-lint.py             DEFAULT: uncommitted working tree
+  tools/opensuse-lint.py --all       lint every spec under packages/
+  tools/opensuse-lint.py <spec>...   lint specific spec paths
 """
 from __future__ import annotations
-import argparse, json, re, subprocess, sys, tempfile
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -99,7 +105,7 @@ _BUILDTOOL_MAP = {
 
 def check_buildtool_buildreqs(spec: SpecModel) -> list[Finding]:
     buildreqs = "\n".join(
-        l for l in spec.lines if l.strip().startswith("BuildRequires:")
+        ln for ln in spec.lines if ln.strip().startswith("BuildRequires:")
     ).lower()
     out = []
     for macro, required in _BUILDTOOL_MAP.items():
@@ -109,8 +115,9 @@ def check_buildtool_buildreqs(spec: SpecModel) -> list[Finding]:
             if pkg.lower() not in buildreqs:
                 out.append(Finding(WARN, "buildtool-buildreqs",
                     f"uses {macro} but missing BuildRequires: {pkg}"))
-    if "%pyproject_wheel" in spec.text and re.search(r"^BuildArch:\s*noarch", spec.text, re.M):
-        if "%python_subpackages" not in spec.text:
+    if ("%pyproject_wheel" in spec.text
+            and re.search(r"^BuildArch:\s*noarch", spec.text, re.M)
+            and "%python_subpackages" not in spec.text):
             out.append(Finding(WARN, "pyproject-nosubpackages",
                 "noarch spec uses %pyproject_* without %python_subpackages — "
                 "multi-flavor install will produce unpackaged files; "
@@ -181,7 +188,7 @@ def check_manifest_requires(spec: SpecModel) -> list[Finding]:
         if not deps:
             continue
         requires_blob = "\n".join(
-            l for l in spec.lines if l.strip().startswith("Requires:")
+            ln for ln in spec.lines if ln.strip().startswith("Requires:")
         ).lower().replace("-", "").replace("_", "")
         out = []
         for dep in deps:
@@ -220,7 +227,7 @@ def check_dir_ownership(spec: SpecModel) -> list[Finding]:
             files_lines.append(line)
     for i, line in enumerate(spec.lines, 1):
         stripped = line.strip()
-        if stripped.startswith("%dir") or stripped.startswith("#"):
+        if stripped.startswith(("%dir", "#")):
             continue
         for file_pat, dir_pat, label in DIR_PAIRS:
             if re.search(file_pat, stripped):
@@ -423,7 +430,7 @@ def check_prebuilt_strip(spec: SpecModel) -> list[Finding]:
         return []
     if _real_build(spec.lines):
         return []
-    sources_line = next((l for l in spec.lines if re.match(r"^Source0:", l)), "")
+    sources_line = next((ln for ln in spec.lines if re.match(r"^Source0:", ln)), "")
     if not any(ext in sources_line.lower() for ext in (".tar.gz", ".tar.xz", ".tgz", ".zip")):
         return []
     name = spec.path.parent.name
@@ -431,7 +438,7 @@ def check_prebuilt_strip(spec: SpecModel) -> list[Finding]:
     if origin is None:
         return [Finding(WARN, "prebuilt-unclassified",
             f"prebuilt binary Source + no real %build: classify `{name}` in PREBUILT_ORIGIN "
-            "(opensuse-lint.py) and name it `<name>-bin` — 'bun' needs "
+            "(tools/opensuse-lint.py) and name it `<name>-bin` — 'bun' needs "
             "%global __os_install_post %{nil}, any other origin (go/rust/electron) is strip-safe")]
     if origin != "bun":
         return []
@@ -503,7 +510,7 @@ def check_duplicate_requires(spec: SpecModel) -> list[Finding]:
                 line=i))
         else:
             seen[key] = str(i)
-    return []
+    return out
 
 
 def check_tracked_archives(repo: Path) -> list[Finding]:
@@ -615,7 +622,7 @@ def check_source_version_macro(spec: SpecModel) -> list[Finding]:
             out.append(Finding(WARN, "source-version-macro",
                 f"Source contains hardcoded version `{ver}` — use `%{{version}}` macro for auto-update compatibility",
                 line=i))
-    return []
+    return out
 
 
 # Highest Go the OBS go_modules source-service host runs. A go.mod "go"
@@ -634,7 +641,7 @@ def check_go_modules_toolchain(spec: SpecModel) -> list[Finding]:
     floor = (int(m.group(1)), int(m.group(2)))
     if floor <= OBS_GO_MODULES_GO:
         return []
-    i = spec.lines.index(next(l for l in spec.lines if "golang(API)" in l)) + 1
+    i = spec.lines.index(next(ln for ln in spec.lines if "golang(API)" in ln)) + 1
     # Above the service ceiling the server-side go_modules cannot run: the
     # vendor archive must come client-side (vendor.tar.zst + BuildRequires:
     # zstd, see dnscontrol/nexttrace), not from the service.
@@ -668,8 +675,8 @@ def check_go_directive_clamp(spec: SpecModel) -> list[Finding]:
         return []
     if "go env GOVERSION" in spec.text:
         return []
-    i = spec.lines.index(next(l for l in spec.lines
-                              if "go build -mod=vendor" in l)) + 1
+    i = spec.lines.index(next(ln for ln in spec.lines
+                              if "go build -mod=vendor" in ln)) + 1
     return [Finding(FAIL, "go-directive-clamp",
         "client-side vendored go build without a go.mod directive clamp: "
         "upstream bumps the `go` directive past the oldest build worker's Go "
@@ -785,9 +792,9 @@ def check_vendor_pin_drift(spec: SpecModel) -> list[Finding]:
         return []
     ftext = fetch.read_text(errors="replace")
     pin_re = r"[A-Za-z0-9_.-]+==[A-Za-z0-9_.!+*-]+"
-    spec_code = "\n".join(l for l in spec.lines if not l.lstrip().startswith("#"))
+    spec_code = "\n".join(ln for ln in spec.lines if not ln.lstrip().startswith("#"))
     fetch_code = "\n".join(
-        l for l in ftext.splitlines() if not l.lstrip().startswith("#")
+        ln for ln in ftext.splitlines() if not ln.lstrip().startswith("#")
     )
     out = []
     for pin in sorted(set(re.findall(pin_re, spec_code))):
@@ -885,9 +892,9 @@ def check_rpm_payload_extract(spec: SpecModel) -> list[Finding]:
     # version, so bundled .rpm payloads must go through it.
     if not re.search(r"^Source\d*:\s*\S*\.rpm", spec.text, re.M):
         return []
-    hits = [i for i, l in enumerate(spec.lines, 1)
-            if not l.lstrip().startswith("#")
-            and re.search(r"(bsdtar\s+-|rpm2cpio)", l)]
+    hits = [i for i, ln in enumerate(spec.lines, 1)
+            if not ln.lstrip().startswith("#")
+            and re.search(r"(bsdtar\s+-|rpm2cpio)", ln)]
     return [Finding(FAIL, "rpm-payload-extract",
         "bundled .rpm payload extracted with bsdtar/rpm2cpio — use "
         "`rpm2archive %{SOURCE0} > payload.tgz && tar -xzf payload.tgz` "

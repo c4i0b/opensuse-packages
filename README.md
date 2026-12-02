@@ -182,6 +182,7 @@ ephemeral tooling container ([docs/environment.md](docs/environment.md)).
 
     just image                      # once: build the tooling container + wire hooks
     just lint                       # lint the repo (run before push)
+    just test                       # unit suites for the tools/ modules
     just build packages/<name>      # pre-flight local rpmbuild, rpmlint-gated
     just push packages/<name> "msg" # lint, then sync to OBS and commit
 

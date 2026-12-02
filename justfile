@@ -30,11 +30,15 @@ shell:
 
 # Lint changed spec files (catches CI-only mistakes locally; run before push)
 lint:
-    {{runner}} python3 opensuse-lint.py
+    {{runner}} python3 tools/opensuse-lint.py
 
 # Lint every spec under packages/
 lint-all:
-    {{runner}} python3 opensuse-lint.py --all
+    {{runner}} python3 tools/opensuse-lint.py --all
+
+# Unit tests for the Python modules in tools/ (offline, fixtures only)
+test:
+    {{runner}} python3 -m unittest discover -s tests
 
 # Local pre-flight RPM build of one package, gated on rpmlint errors
 build pkg:

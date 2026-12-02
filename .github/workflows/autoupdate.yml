@@ -49,7 +49,7 @@ jobs:
           PACKAGES="${PKGS// /,}" python3 .github/scripts/validate-packages.py
           v=$(( $(date +%s) - t0 ))
           t0=$(date +%s)
-          python3 opensuse-lint.py "${specs[@]}"
+          python3 tools/opensuse-lint.py "${specs[@]}"
           l=$(( $(date +%s) - t0 ))
           echo "gate_validate=${v}s" >> "$GITHUB_ENV"
           echo "gate_lint=${l}s" >> "$GITHUB_ENV"

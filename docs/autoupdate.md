@@ -45,7 +45,7 @@ when the re-vendor fails (red: solidcraft 0.43.0 bumped with a 0.40.1
 vendor Cargo.lock broke the offline build). push-to-obs re-runs
 revendor before rsync so the regenerated archive is uploaded (the
 obs-rsync `P` filter uploads any artifact present in the workspace).
-`opensuse-lint.py` still FAILs on `upstream` for vendor models
+`tools/opensuse-lint.py` still FAILs on `upstream` for vendor models
 revendor.sh does not model (none today).
 Opt-outs with no `upstream` file: crunch, fish-hydro, unimatrix (no
 releases or tags upstream) and press-start-2p-fonts (raw files, no
@@ -98,15 +98,10 @@ The drift to avoid: bumping only the spec leaves a stale `vendor.tar.zst`
 passes silently with outdated dependencies. Verify the vendored crates
 match the new spec `Version:` before pushing.
 
-## Why not Renovate (rejected 2026-11, app uninstalled)
+## Why not Renovate (rejected)
 
-Renovate + regex managers + an auto-merge workflow ran this repo from
-2026-08 to 2026-11 and produced three real failures: the asset-filename
-freeze above; bot merges done with GITHUB_TOKEN whose pushes fire no
-`push` events (no bump reached OBS in three months); and a PR merged
-while validate was red. fedora-packages had rejected Renovate for
-the same class of problems. Reintroducing it needs a NEW observed
-failure of autoupdate, not a better argument.
+Renovate is rejected — reds and strip condition in
+[DECISIONS.md](../DECISIONS.md). The bot above is the replacement.
 
 ## validate (manual PR gate)
 

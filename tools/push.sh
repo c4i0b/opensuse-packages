@@ -14,7 +14,7 @@ project="home:${OBS_USER:?OBS_USER unset}"
 src="$repo/$pkg"
 dest="$(osc_work)/$project/$name"
 
-python3 "$repo/opensuse-lint.py" "$src"/*.spec \
+python3 "$repo/tools/opensuse-lint.py" "$src"/*.spec \
   || { echo "lint FAILED — fix before push" >&2; exit 1; }
 
 [ -d "$dest/.osc" ] || bash "$repo/tools/new-pkg.sh" "$pkg"

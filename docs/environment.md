@@ -15,8 +15,11 @@ host instead (escape hatch for CI or hosts without podman).
 - `just shell` opens an interactive shell in the container with the repo
   bind-mounted.
 - `just --list` lists every recipe: `image`, `shell`, `lint`, `lint-all`,
-  `build`, `push`, `fetch`, `bump`, `run`, `vc`, `osc`, `checkout`,
-  `new-pkg`, `setup`, `results`, `log`.
+  `test`, `build`, `push`, `fetch`, `bump`, `run`, `vc`, `osc`,
+  `checkout`, `new-pkg`, `setup`, `results`, `log`.
+- `just test` runs the offline unit suites (`tests/`, fixtures only);
+  the pre-commit hook runs them too when `tests/` or a `tools/*.py`
+  subject changes, and `validate.yml` gates them on every PR/push.
 
 ## Credentials and state
 

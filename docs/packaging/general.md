@@ -77,7 +77,7 @@ and any `pip`/`uv pip install` without `--no-index` (check `offline-build`).
 
 ## PREBUILT_ORIGIN registry
 
-Register every prebuilt package in `PREBUILT_ORIGIN` (`opensuse-lint.py`):
+Register every prebuilt package in `PREBUILT_ORIGIN` (`tools/opensuse-lint.py`):
 classify it as `"bun"` (single-file exe, payload appended, needs
 `__os_install_post %{nil}`; the lint FAILs without it) or
 `"go"`/`"rust"`/`"electron"` (strip-safe). Unknown prebuilts produce a WARN

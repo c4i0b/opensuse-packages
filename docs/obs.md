@@ -63,7 +63,7 @@ gh-actions-conventions skill.
   reads the XML instead.
 - On an OBS failure, follow the `diagnose-obs-failure` skill
   (`skills/diagnose-obs-failure/SKILL.md`). If the same class of failure
-  bites twice, encode it in the linter (`opensuse-lint.py`) — fix the class,
+  bites twice, encode it in the linter (`tools/opensuse-lint.py`) — fix the class,
   not the instance.
 - Do not block waiting for OBS builds. Continue working and check
   `just status` / `just watch` when finishing if builds are pending.
