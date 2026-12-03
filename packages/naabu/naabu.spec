@@ -1,5 +1,5 @@
 Name:           naabu
-Version:        2.7.0
+Version:        2.8.0
 Release:        0
 Summary:        Fast port scanner written in Go
 License:        MIT
