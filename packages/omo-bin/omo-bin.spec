@@ -6,7 +6,7 @@
 ExclusiveArch:  x86_64
 
 Name:           omo-bin
-Version:        5.1.90
+Version:        5.1.92
 Release:        0
 Summary:        AI agent harness with multi-model orchestration and memory
 License:        SUL-1.0
