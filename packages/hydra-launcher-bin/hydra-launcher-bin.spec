@@ -11,7 +11,7 @@
 ExclusiveArch:  x86_64
 
 Name:           hydra-launcher-bin
-Version:        4.4.2
+Version:        4.4.3
 Release:        0
 Summary:        Game launcher with a self-hosted torrent library source
 License:        MIT AND GPL-3.0-only
