@@ -1,5 +1,5 @@
 Name:           mise
-Version:        2026.12.0
+Version:        2026.12.2
 Release:        0
 Summary:        Polyglot runtime and tool version manager (modern asdf)
 License:        MIT
