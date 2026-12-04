@@ -1,5 +1,5 @@
 Name:           fish-nvm
-Version:        3.0.0
+Version:        3.1.0
 Release:        0
 Summary:        The Node.js version manager for fish
 License:        MIT

@@ -2,7 +2,7 @@
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">github.com</param>
-    <param name="path">/jorgebucaran/nvm.fish/archive/refs/tags/3.0.0.tar.gz</param>
-    <param name="filename">fish-nvm-3.0.0.tar.gz</param>
+    <param name="path">/jorgebucaran/nvm.fish/archive/refs/tags/3.1.0.tar.gz</param>
+    <param name="filename">fish-nvm-3.1.0.tar.gz</param>
   </service>
 </services>
