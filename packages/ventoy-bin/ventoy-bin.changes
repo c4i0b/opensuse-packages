@@ -1,4 +1,9 @@
 -------------------------------------------------------------------
+Fri Dec  4 18:28:50 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 1.1.19
+
+-------------------------------------------------------------------
 Sun Nov 29 19:47:02 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Rename the package to ventoy-bin: the -bin suffix marks the pure

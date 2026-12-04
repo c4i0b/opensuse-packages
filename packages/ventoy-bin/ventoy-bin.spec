@@ -9,7 +9,7 @@
 ExclusiveArch:  x86_64
 
 Name:           ventoy-bin
-Version:        1.1.18
+Version:        1.1.19
 Release:        0
 Summary:        A new bootable USB solution
 License:        GPL-3.0-or-later
