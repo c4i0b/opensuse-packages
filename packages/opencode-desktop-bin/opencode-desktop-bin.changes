@@ -1,4 +1,9 @@
 -------------------------------------------------------------------
+Fri Dec  4 09:22:46 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 2.4.4
+
+-------------------------------------------------------------------
 Sun Nov 29 19:47:02 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Rename the package to opencode-desktop-bin: the -bin suffix marks the pure
