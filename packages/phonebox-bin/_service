@@ -2,13 +2,13 @@
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">github.com</param>
-    <param name="path">/ersinkoc/phonebox/releases/download/v0.10.12/PhoneBoxAgent-0.10.12-linux-x64.zip</param>
-    <param name="filename">PhoneBoxAgent-0.10.12-linux-x64.zip</param>
+    <param name="path">/ersinkoc/phonebox/releases/download/v0.10.13/PhoneBoxAgent-0.10.13-linux-x64.zip</param>
+    <param name="filename">PhoneBoxAgent-0.10.13-linux-x64.zip</param>
   </service>
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">raw.githubusercontent.com</param>
-    <param name="path">/ersinkoc/phonebox/v0.10.12/LICENSE</param>
+    <param name="path">/ersinkoc/phonebox/v0.10.13/LICENSE</param>
     <param name="filename">LICENSE</param>
   </service>
 </services>
