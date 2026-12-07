@@ -130,8 +130,11 @@ __DESCRIPTION__
 # depended-on crates — unused pins abort the offline build with "patch
 # location ... does not contain packages matching" (red: designcraft,
 # egui_demo_lib et al.). Harmless when every patch entry is vendored.
+# Match the crate's own versioned dir (`<crate>-<digit>`), never a plain
+# prefix: `hayro` is not vendored while `hayro-ccitt`/`hayro-syntax` are,
+# so `hayro-*` kept the unused patch and cargo aborted (wordcraft 0.20.1).
 for crate in $(awk '/^\[patch\.crates-io\]/{f=1;next} /^\[/{f=0} f && /= \{ git/{print $1}' Cargo.toml); do
-    ls -d vendor/"$crate"-* >/dev/null 2>&1 || sed -i "/^$crate = { git = /d" Cargo.toml
+    compgen -G "vendor/$crate" >/dev/null || compgen -G "vendor/$crate-[0-9]*" >/dev/null || sed -i "/^$crate = { git = /d" Cargo.toml
 done
 
 %build

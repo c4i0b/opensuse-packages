@@ -49,10 +49,13 @@ cargo validates every `[patch.crates-io]` entry offline, but
 `cargo vendor` only emits depended-on crates: unused patch pins
 (egui_demo_lib, egui_inspection, ...) abort the build with
 "patch location ... does not contain packages matching". Drop them in
-`%prep` — one canonical guarded loop (the `ls -d vendor/"$crate"-*`
-vendor-dir check; a plain prefix grep over `ls vendor` can false-positive
-on crates sharing a prefix), carried by the rust-gui template and every
-craft spec.
+`%prep` — one canonical guarded loop
+(`compgen -G "vendor/$crate" || compgen -G "vendor/$crate-[0-9]*"`),
+carried by the rust-gui template and every craft spec. The digit guard is
+load-bearing: a plain `vendor/"$crate"-*` prefix matches siblings
+(`hayro-ccitt`/`hayro-syntax` kept the unused `hayro` patch and cargo
+aborted — wordcraft 0.20.1). Do not use one `ls -d` for both names: `ls`
+exits nonzero when the unversioned literal is absent even if the glob hits.
 
 ## Worker OOM (rustc)
 

@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sun Dec  6 16:39:30 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Fix the unvendored [patch.crates-io] drop loop: a plain
+  `hayro-*` prefix kept the unused `hayro` patch because
+  siblings like hayro-ccitt are vendored, so cargo aborted with
+  "does not contain packages matching hayro". Match the
+  versioned dir (`hayro-<digit>`) instead.
+
+-------------------------------------------------------------------
 Sat Dec  5 09:33:45 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Update to 0.20.1
