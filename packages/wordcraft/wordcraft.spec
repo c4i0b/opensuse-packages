@@ -27,6 +27,8 @@ Source2:        %{name}.desktop
 
 BuildRequires:  cargo-packaging
 BuildRequires:  gcc
+# harfbuzz-subset-sys (git patch) compiles C++ via cc-rs, which wants c++
+BuildRequires:  gcc-c++
 BuildRequires:  desktop-file-utils
 
 # winit/wgpu dlopen these at runtime; Rust binaries declare no auto-deps

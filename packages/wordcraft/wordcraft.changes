@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Mon Dec  7 20:51:46 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Add gcc-c++ to BuildRequires: harfbuzz-subset-sys
+  compiles C++ via cc-rs, which needs a c++ toolchain.
+
+-------------------------------------------------------------------
 Sun Dec  6 16:39:30 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Fix the unvendored [patch.crates-io] drop loop: a plain
