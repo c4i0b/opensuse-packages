@@ -23,7 +23,10 @@
 #
 # tar_scm produces <name>-<version>.tar.gz; go_modules produces vendor.tar.gz.
 # Reference both as Source0/Source1 exactly with those names.
-# Check the upstream go.mod "go" directive and set the golang(API) floor to it.
+# Check the upstream go.mod "go" directive in the tag tarball itself and set
+# the golang(API) floor to it — the lint reads the spec, so a stale floor hides
+# a go.mod that already outgrew the service host (red: httpx 1.13.0, floor
+# 1.26 vs go.mod 1.27.4).
 # CEILING: go_modules only works while that directive is <= the Go on the OBS
 # source-service host (see OBS_GO_MODULES_GO in opensuse-lint.py — the lint
 # FAILs above it). When upstream needs a newer Go: drop go_modules from
