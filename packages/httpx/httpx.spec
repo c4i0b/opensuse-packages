@@ -5,16 +5,23 @@ Summary:        Fast and multi-purpose HTTP toolkit
 License:        MIT
 URL:            https://github.com/projectdiscovery/httpx
 Source0:        httpx-%{version}.tar.gz
-Source1:        vendor.tar.gz
+# go_modules cannot vendor this server-side: the OBS source-service host runs
+# go 1.26 (GOTOOLCHAIN=local) while upstream's go.mod requires >= 1.27.4, so
+# the _service stage fails before %prep (the clamp never runs). Vendor
+# client-side instead:
+#   go mod vendor && tar --zstd -cf vendor.tar.zst vendor
+Source1:        vendor.tar.zst
+# rpmuncompress needs zstd for the client-side vendor.tar.zst (Source1)
+BuildRequires:  zstd
 ExclusiveArch:  x86_64
-BuildRequires:  golang(API) >= 1.26
+BuildRequires:  golang(API) >= 1.27
 
 %description
 httpx is a fast and multi-purpose HTTP toolkit that allows running multiple
-probes using the retryablehttp library. It returns the status code, response
-time, title, tech stack, and other information for a list of URLs, with
-support for probing over HTTP(S), following redirects, and customizable
-output formats.
+probes with automatic retries. It returns the status code, response time,
+title, tech stack, and other information for a list of URLs, with support
+for probing over HTTP(S), following redirects, and configurable output
+formats.
 
 %prep
 %autosetup -a 1

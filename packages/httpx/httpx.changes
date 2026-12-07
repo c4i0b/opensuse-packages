@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sun Dec  6 16:39:30 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Vendor Go modules client-side: upstream's go.mod requires
+  go >= 1.27.4, which the OBS go_modules host (go 1.26,
+  GOTOOLCHAIN=local) cannot resolve, so the source service failed
+  before rpmbuild. Drop go_modules, ship vendor.tar.zst and add
+  zstd.
+
+-------------------------------------------------------------------
 Thu Dec  3 11:50:32 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Update to 1.13.0
