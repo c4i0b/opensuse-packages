@@ -23,7 +23,8 @@ BuildRequires:  desktop-file-utils
 
 Requires:       python3-base
 Requires:       gtk4
-Requires:       libadwaita
+# the app is PyGObject/GTK, it needs the Adw introspection typelib at runtime
+Requires:       typelib(Adw)
 Requires:       fakeroot
 Requires:       python3-aiofiles
 Requires:       python3-httpx
@@ -32,6 +33,7 @@ Requires:       python3-gobject >= 3.50
 Requires:       python3-pywayland
 Requires:       python3-PyYAML
 Requires:       python3-dbus-python
+Requires:       typelib(Vte) >= 3.91
 Requires:       android-tools
 
 # waydroid itself is not in the Tumbleweed repositories; users install it
@@ -50,7 +52,12 @@ Magisk, ARM translation, and various Google services alternatives.
 %autosetup -p1
 
 %build
-%meson
+# embedded_window pulls the casilda subproject + wlroots-0.20; this is a
+# noarch GTK/Python app with no embedded editor to ship, so disable it
+# instead of adding a compositor build stack (same call as Fedora).
+# gamepad depends on it and the meson macro forces --auto-features=enabled,
+# so it must be explicitly disabled too or meson aborts.
+%meson -Dembedded_window=disabled -Dgamepad=disabled
 %meson_build
 
 %install
@@ -58,6 +65,20 @@ Magisk, ARM translation, and various Google services alternatives.
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.jaoushingan.WaydroidHelper.desktop
+
+# the system unit is D-Bus activated as id.waydro.Mount; the user unit is
+# enabled by the app itself, so only the system one gets scriptlets
+%pre
+%service_add_pre waydroid-mount.service
+
+%post
+%service_add_post waydroid-mount.service
+
+%preun
+%service_del_preun waydroid-mount.service
+
+%postun
+%service_del_postun_without_restart waydroid-mount.service
 
 %files
 %license COPYING

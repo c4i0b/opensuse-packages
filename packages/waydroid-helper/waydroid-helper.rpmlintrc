@@ -1,0 +1,11 @@
+# Upstream's Python tree (installed as a private module directory, not on
+# PATH) carries #!/usr/bin/env python3 shebangs on non-executable library
+# files; nothing is meant to run standalone, /usr/bin/waydroid-* are the
+# entry points.
+addFilter("waydroid-helper.*non-executable-script")
+# Not filterable by design: rpmlint's opensuse.toml lists
+# dbus-file-unauthorized and polkit-untracked-privilege in BlockedFilters
+# (distro-owned whitelists: dbus file digests and polkit-default-privs).
+# The package ships upstream's id.waydro.Mount bus name and its
+# cli/mount polkit actions, so these stay red locally; OBS reports them
+# non-fatally.

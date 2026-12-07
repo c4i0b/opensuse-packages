@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Sun Dec  6 16:39:30 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Disable the embedded_window meson feature (casilda/
+  wlroots-0.20): a noarch GTK/Python app ships no embedded
+  editor, and the missing wlroots-0.20 aborted meson setup.
+- Add the VTE typelib runtime dependency used by the
+  scripts page, and require typelib(Adw) instead of the bare
+  libadwaita library package.
+- Add systemd scriptlets for waydroid-mount.service; the user
+  monitor unit is enabled by the app itself.
+
+-------------------------------------------------------------------
 Sat Dec  5 18:13:47 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Update to 0.3.1
