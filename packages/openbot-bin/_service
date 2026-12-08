@@ -2,19 +2,19 @@
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">github.com</param>
-    <param name="path">/nightly-labs/openbot/releases/download/v0.85.0/OpenBot-0.85.0-x86_64.AppImage</param>
-    <param name="filename">OpenBot-0.85.0-x86_64.AppImage</param>
+    <param name="path">/nightly-labs/openbot/releases/download/v0.86.1/OpenBot-0.86.1-x86_64.AppImage</param>
+    <param name="filename">OpenBot-0.86.1-x86_64.AppImage</param>
   </service>
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">raw.githubusercontent.com</param>
-    <param name="path">/nightly-labs/openbot/v0.85.0/LICENSE</param>
+    <param name="path">/nightly-labs/openbot/v0.86.1/LICENSE</param>
     <param name="filename">LICENSE</param>
   </service>
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">raw.githubusercontent.com</param>
-    <param name="path">/nightly-labs/openbot/v0.85.0/build/icon.svg</param>
+    <param name="path">/nightly-labs/openbot/v0.86.1/build/icon.svg</param>
     <param name="filename">icon.svg</param>
   </service>
 </services>
