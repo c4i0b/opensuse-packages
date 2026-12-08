@@ -1,5 +1,5 @@
 Name:           httpx
-Version:        1.13.0
+Version:        1.13.1
 Release:        0
 Summary:        Fast and multi-purpose HTTP toolkit
 License:        MIT
