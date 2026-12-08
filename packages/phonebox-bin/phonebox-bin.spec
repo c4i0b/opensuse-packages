@@ -14,7 +14,7 @@
 ExclusiveArch:  x86_64
 
 Name:           phonebox-bin
-Version:        0.10.19
+Version:        0.10.20
 Release:        0
 Summary:        Desktop agent that turns an old Android phone into a desk panel
 License:        MIT
