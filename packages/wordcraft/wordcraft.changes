@@ -1,4 +1,9 @@
 -------------------------------------------------------------------
+Tue Dec  8 06:19:11 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 0.20.2
+
+-------------------------------------------------------------------
 Mon Dec  7 20:51:46 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Add gcc-c++ to BuildRequires: harfbuzz-subset-sys
