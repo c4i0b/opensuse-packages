@@ -18,7 +18,7 @@
 ExclusiveArch:  x86_64
 
 Name:           spotube-bin
-Version:        6.1.0
+Version:        6.2.0
 Release:        0
 Summary:        Spotify-compatible client that streams from YouTube Music
 License:        AGPL-3.0-only
