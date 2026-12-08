@@ -1,4 +1,9 @@
 -------------------------------------------------------------------
+Tue Dec  8 06:19:10 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
+
+- Update to 0.3.2
+
+-------------------------------------------------------------------
 Sun Dec  6 16:39:30 UTC 2026 - Caio Bruno <cbrunofb@gmail.com>
 
 - Disable the embedded_window meson feature (casilda/
