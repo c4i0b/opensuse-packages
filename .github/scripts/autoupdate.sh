@@ -186,11 +186,15 @@ read -r c200 c403 c429 c404 minrl <<< "$(awk -F'\t' '$1=="REQ"{c[$3]++; if($5+0>
 cother=$(( total_req - c200 - c403 - c429 - c404 ))
 # this port writes no RETRY lines: a retry is any REQ with attempt > 1
 retries="$(awk -F'\t' '$1=="REQ" && $4>1' "$stats" | wc -l)"
-final_fail=$(( packages_total - $(find "$resolved" -type f | wc -l) ))
+# asset probes spend no API quota; a deliberate asset-skip is not a failed
+# resolution (it produced no TSV file on purpose)
+asset_probes="$(grep -c '^ASSET' "$stats" || true)"
+asset_skips="$(grep -c '^SKIP' "$stats" || true)"
+final_fail=$(( packages_total - $(find "$resolved" -type f | wc -l) - asset_skips ))
 wall=$(( $(date +%s) - job_start ))
 # a 404 on releases/latest is expected for tags-only repos (the fallback
 # resolves them), so it gets its own bucket instead of polluting "other"
-summary="packages=$packages_total bumped=$bumped requests=$total_req ok200=$c200 throttled403=$c403 throttled429=$c429 fallback404=$c404 other=$cother retries=$retries final_failures=$final_fail min_rlrem=$minrl wall=${wall}s"
+summary="packages=$packages_total bumped=$bumped asset_probes=$asset_probes asset_skips=$asset_skips requests=$total_req ok200=$c200 throttled403=$c403 throttled429=$c429 fallback404=$c404 other=$cother retries=$retries final_failures=$final_fail min_rlrem=$minrl wall=${wall}s"
 echo "::notice::[rate-summary] $summary"
 
 count=$((bumped + keepalive))

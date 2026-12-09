@@ -33,8 +33,12 @@ import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from glob import glob
 
 FORGEJO_HOME = os.environ.get("FORGEJO_HOME", "https://codeberg.org")
 FORGEJO_API = os.environ.get("FORGEJO_API", "https://codeberg.org/api/v1")
@@ -134,6 +138,80 @@ def parse_commit_list(body):
     return sha, date_to_version(date)
 
 
+def rpm_version(version):
+    """Upstream version -> RPM Version; keep in sync with autoupdate.sh's
+    `sed 's/[- ]/./g'` (RPM forbids '-' and spaces in Version)."""
+    return version.replace("-", ".").replace(" ", ".")
+
+
+def spec_version(spec_text):
+    """Current Version: of a spec (None when absent)."""
+    m = re.search(r"^Version:\s+(\S+)", spec_text, re.MULTILINE)
+    return m.group(1) if m else None
+
+
+def spec_tag(spec_text):
+    """The raw upstream tag kept in %global tag by date-tagged packages
+    (vinceliuice icon themes): RPM Version is dot-sanitized, the archive
+    path still carries the dashed tag."""
+    m = re.search(r"^%global\s+tag\s+(\S+)", spec_text, re.MULTILINE)
+    return m.group(1) if m else ""
+
+
+def service_asset_urls(service_xml, old_version, new_version,
+                       old_tag="", new_tag="", new_sha=""):
+    """download_url paths the bump would actually rewrite, as HTTP URLs.
+
+    Mirrors tools/bump.sh (all old-version occurrences) and
+    tools/bump-date-tag.sh (dashed tag in the path, dotted version in the
+    filename), plus autoupdate.sh's commit-sha sed. The filename param is
+    a local OBS name, not part of the request; tar_scm sources are git
+    clones keyed by revision, not release assets, so they have no URL
+    whose path changes with the version. Only URLs whose path changed are
+    returned: probing an unmodified pinned URL adds noise, not signal."""
+    try:
+        root = ET.fromstring(service_xml)
+    except ET.ParseError:
+        return []
+    urls = []
+    for svc in root.findall("service"):
+        if svc.get("name") != "download_url":
+            continue
+        params = {p.get("name"): (p.text or "") for p in svc.findall("param")}
+        path = params.get("path", "")
+        if not path.startswith("/"):
+            continue
+        candidate = path
+        # autoupdate.sh only replaces a commit sha when the service still
+        # pins an older one: probe only then, never for a version bump of
+        # an otherwise sha-pinned source (fish-z, crunch).
+        if new_sha:
+            m = re.search(r"/archive/([0-9a-f]{7,40})", candidate)
+            old_sha = m.group(1) if m else ""
+            if old_sha and old_sha != new_sha:
+                candidate = candidate.replace(old_sha, new_sha)
+        if old_tag and new_tag:
+            candidate = candidate.replace(old_tag, new_tag)
+        if old_version and new_version and old_version != new_version:
+            candidate = candidate.replace(old_version, new_version)
+        if candidate == path:
+            continue
+        proto = params.get("protocol") or "https"
+        host = params.get("host") or ""
+        url = f"{proto}://{host}{candidate}"
+        if url.startswith(("http://", "https://")):
+            urls.append(url)
+    return list(dict.fromkeys(urls))
+
+
+def missing_asset(statuses):
+    """Only a definitive 404/410 means the candidate asset does not exist.
+    Throttled (403/429), disallowed (405), server-side (5xx) and transport
+    errors are inconclusive: defer to the normal gate rather than silently
+    skipping a real release."""
+    return any(status in (404, 410) for status in statuses)
+
+
 # ---- I/O ------------------------------------------------------------------
 
 def ls_remote_tags(repo_url):
@@ -168,6 +246,43 @@ class Http:
             with open(path, "a") as fh:
                 fh.write(f"REQ\t{pkg}\t{code}\t{attempt}\t{rlrem}\n")
 
+    def note(self, line):
+        """Append a non-request stat line (ASSET/SKIP spend no API quota)."""
+        path = os.environ.get("RESOLVER_STATS")
+        if path:
+            with open(path, "a") as fh:
+                fh.write(line + "\n")
+
+    def head(self, pkg, url):
+        """HEAD status of a candidate asset URL, 0 on transport failure.
+        No auth headers: release assets redirect to codeload/objects, where
+        a token-carried redirect is unreliable. 403/429 are retried with
+        Retry-After/exponential backoff; anything else is reported once.
+        Only 404/410 are definitive — see missing_asset()."""
+        base = float(os.environ.get("RETRY_BASE", "3"))
+        for attempt in range(1, 6):
+            code, hdrs = 0, {}
+            try:
+                req = urllib.request.Request(url, method="HEAD")
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    code, hdrs = r.status, r.headers
+            except urllib.error.HTTPError as e:
+                code, hdrs = e.code, e.headers or {}
+            except Exception as e:  # noqa: BLE001 - transport: inconclusive
+                print(f"::notice::[asset] pkg={pkg} transport error: {e}")
+            self.note(f"ASSET\t{pkg}\t{code}\t{url}")
+            if code in (403, 429) and attempt < 5:
+                wait = hdrs.get("retry-after") or base * (1 << (attempt - 1))
+                print(f"::notice::[asset] pkg={pkg} status={code} "
+                      f"retry={attempt} wait={wait}")
+                time.sleep(float(wait))
+                continue
+            if code not in (200, 404, 410):
+                print(f"::notice::[asset] pkg={pkg} status={code} "
+                      f"inconclusive url={url}")
+            return code
+        return 0
+
     def get(self, url, headers=(), tries=3, pkg="-"):
         """Returns the body, or '' after exhausting retries — the bash
         resolver's contract (a failing endpoint downgrades to a
@@ -195,6 +310,43 @@ class Http:
                 last = e
         print(f"::warning::{pkg}: giving up on {url} ({last})")
         return ""
+
+
+def preflight_assets(pkg_dir, pkg, version, sha, http):
+    """HEAD-probe the download URLs the bump would fetch before writing the
+    resolution. A new release can exist while its spec-named asset does not
+    (red: ytm-player 2.2.0 landed ungated on a dead asset). Returns False
+    only on a definitive 404/410: skip that package with an annotation and
+    a SKIP stat line instead of failing the whole autoupdate run. Missing
+    spec/_service is left to validate-packages.py, not guessed here."""
+    specs = sorted(glob(os.path.join(pkg_dir, "*.spec")))
+    svc = os.path.join(pkg_dir, "_service")
+    if not specs or not os.path.isfile(svc):
+        return True
+    with open(specs[0]) as fh:
+        spec_text = fh.read()
+    current = spec_version(spec_text)
+    candidate = rpm_version(version)
+    if not current or candidate == current:
+        return True  # no bump, so no asset to preflight
+    with open(svc) as fh:
+        service_xml = fh.read()
+    old_tag = spec_tag(spec_text)
+    urls = service_asset_urls(
+        service_xml, current, candidate,
+        old_tag, version if old_tag else "", sha)
+    if not urls:
+        return True
+    statuses = [http.head(pkg, url) for url in urls]
+    if missing_asset(statuses):
+        bad = next(url for url, code in zip(urls, statuses)
+                   if code in (404, 410))
+        http.note(f"SKIP\t{pkg}\t{version}")
+        print(f"::warning::[asset-missing] pkg={pkg} version={version} "
+              f"current={current} url={bad} "
+              "(no compatible release asset; keeping current)")
+        return False
+    return True
 
 
 # ---- forge registry -------------------------------------------------------
@@ -294,6 +446,15 @@ def resolve(upstream_file, http):
     def w(msg):
         print(f"::warning::{pkg}: {msg}")
 
+    def finish(version, sha=""):
+        """Every source form goes through the same asset preflight before
+        its TSV line is written: a missing release asset is a per-package
+        skip, never a failed run."""
+        if not preflight_assets(os.path.dirname(upstream_file), pkg,
+                                version, sha, http):
+            return None
+        return version, sha
+
     if kind == "unknown":
         w(f"unrecognized upstream source: {source}")
         return None
@@ -304,14 +465,14 @@ def resolve(upstream_file, http):
         if not version:
             w(f"could not resolve latest tag of {source}")
             return None
-        return version, ""
+        return finish(version)
 
     if kind == "commit":
         version, sha = forge_commit(forge, ident, pkg, http)
         if not sha:
             w(f"could not resolve HEAD commit of {forge}:{ident}")
             return None
-        return version, sha
+        return finish(version, sha)
 
     if kind == "npm":
         slug = ident.replace("/", "%2f")
@@ -319,14 +480,14 @@ def resolve(upstream_file, http):
             f"https://registry.npmjs.org/{slug}/latest", pkg=pkg),
             r'"version": ?"([^"]*)"')
         if version:
-            return version, ""
+            return finish(version)
         w(f"could not resolve latest release of {source}")
         return None
 
     # releases
     version = forge_releases(forge, ident, pkg, http)
     if version:
-        return version, ""
+        return finish(version)
     w(f"could not resolve latest release of {source}")
     return None
 

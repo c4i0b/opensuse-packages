@@ -75,6 +75,24 @@ occurrence in `_service` (download directory AND asset filename), plus a
 match, freezing ytm-player's asset name at 2.0.0 while the directory said
 v2.2.0 — 404 since the 2.1.0 bump.)
 
+Before the resolver writes a TSV line for a newer candidate, it HEAD-probes
+the `download_url` service paths the bump would actually rewrite (the
+`protocol`/`host`/`path` params; `filename` is a local OBS name). This
+catches a release that exists without its spec-named asset before the bump
+reaches a branch. The derivation mirrors `tools/bump.sh` and
+`tools/bump-date-tag.sh`: the dashed tag in the path is rewritten from
+`%global tag` while the dot-sanitized version goes in the filename, and a
+`commit:` pin is probed only when its `archive/<sha>` would really be
+replaced (`tar_scm` sources are git revisions, not release assets). A
+definitive 404/410 skips just that package with a
+`::warning::[asset-missing]` line (URL, candidate and current version) and
+`ASSET`/`SKIP` stat lines, counted as `asset_probes`/`asset_skips` in
+`[rate-summary]`; 403/429 are retried, while 405/5xx and transport errors
+are inconclusive and defer to the validate gate. Asset HEADs carry no auth
+headers (codeload/objects redirects are unreliable with a token). The pure
+helpers in `tools/upstream_resolver.py` are unit-tested in `tests/` with
+real `_service` shapes, no network.
+
 To skip or downgrade a release: push a commit whose message is
 `autoupdate: override <version>` touching the package dir; the bot
 respects the latest override.
