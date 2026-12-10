@@ -74,8 +74,11 @@ workspace-wide build drags in developer tools whose sources OBS does not
 ship (vectorcraft's `xtask` reads `.github/workflows/ci.yml`, dropped by
 `tar_scm`) and compiles a much larger dependency graph. When one rustc
 still exceeds the worker RAM (solidcraft-engine needed >8 GB), drop cargo
-to one job (`%{cargo_build} -j1 -p ...`) — four such rustc processes
-OOM-kill the worker even with the profile/rustflags mitigations above.
+to one job with `export RPM_BUILD_NCPUS=1` before the macro — four such
+rustc processes OOM-kill the worker even with the profile/rustflags
+mitigations above. The macro already passes `-j${RPM_BUILD_NCPUS}`, so
+adding `-j1` to its arguments makes cargo abort with "cannot be used
+multiple times".
 
 ## Worker OOM (rustc)
 
