@@ -2,13 +2,13 @@
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">github.com</param>
-    <param name="path">/anomalyco/opencode/releases/download/v2.5.0/opencode-desktop-linux-x86_64.rpm</param>
+    <param name="path">/anomalyco/opencode/releases/download/v2.5.1/opencode-desktop-linux-x86_64.rpm</param>
     <param name="filename">opencode-desktop-linux-x86_64.rpm</param>
   </service>
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">raw.githubusercontent.com</param>
-    <param name="path">/anomalyco/opencode/v2.5.0/LICENSE</param>
+    <param name="path">/anomalyco/opencode/v2.5.1/LICENSE</param>
     <param name="filename">LICENSE</param>
   </service>
 </services>
