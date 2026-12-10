@@ -1,6 +1,6 @@
 # npm-bundle payload: hundreds of upstream JS payloads under
 # /usr/lib/node_modules/openclaw — env-node shebangs (the /usr/bin/openclaw
-# wrapper is the entrypoint and calls node24 directly), examples/docs scripts,
+# wrapper is the entrypoint and calls node directly), examples/docs scripts,
 # and vendored native sources of @earendil-works/pi-tui.
 addFilter("openclaw.*env-script-interpreter")
 addFilter("openclaw.*non-executable-script")

@@ -15,14 +15,14 @@ Source11:       node_modules.spec.inc
 %include %_sourcedir/node_modules.spec.inc
 BuildArch:      noarch
 
-BuildRequires:  nodejs24
+BuildRequires:  nodejs-default
 BuildRequires:  npm-default
 BuildRequires:  local-npm-registry
-Requires:       nodejs24
+Requires:       nodejs
 
 # env-node shebangs across the npm payload would be mangled to a nonexistent
 # /usr/bin/node interpreter; /usr/bin/openclaw is the entrypoint and calls
-# node24 directly
+# node directly
 %global __brp_mangle_shebangs %{nil}
 
 %description
@@ -44,7 +44,7 @@ local-npm-registry %{_sourcedir} install \
 %build
 # Complete the postinstall lifecycle marker in-tree so users never trigger it
 export HOME=%{_builddir}
-OPENCLAW_FS_SAFE_NATIVE_MODE=off node24 ./openclaw.mjs --version
+OPENCLAW_FS_SAFE_NATIVE_MODE=off node ./openclaw.mjs --version
 
 %install
 install -d -m755 %{buildroot}%{_prefix}/lib/node_modules/openclaw
@@ -66,13 +66,13 @@ done
 install -Dpm755 /dev/null %{buildroot}%{_bindir}/openclaw
 cat > %{buildroot}%{_bindir}/openclaw <<'EOF'
 #!/bin/sh
-exec /usr/bin/node24 %{_prefix}/lib/node_modules/openclaw/openclaw.mjs "$@"
+exec /usr/bin/node %{_prefix}/lib/node_modules/openclaw/openclaw.mjs "$@"
 EOF
 
 %check
-# Invoke node24 directly: the wrapper hardcodes the installed path
+# Invoke node directly: the wrapper hardcodes the installed path
 HOME=%{_builddir} OPENCLAW_FS_SAFE_NATIVE_MODE=off \
-    node24 %{buildroot}%{_prefix}/lib/node_modules/openclaw/openclaw.mjs --version
+    node %{buildroot}%{_prefix}/lib/node_modules/openclaw/openclaw.mjs --version
 
 %files
 %license LICENSE

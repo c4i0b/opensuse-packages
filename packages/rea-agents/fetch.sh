@@ -4,7 +4,7 @@
 #   ./fetch.sh                fetch Source0 + expand node_modules.obscpio
 #   ./fetch.sh --vendor       regenerate package-lock.json, node_modules.obscpio
 #                             and node_modules.spec.inc
-#                             (needs nodejs24, npm-default, obs-service-node_modules, cpio)
+#                             (needs nodejs-default, npm-default, obs-service-node_modules, cpio)
 # OBS package sources are FLAT (no directories): node_modules.spec.inc
 # lists every dependency tarball as a Source10000+ registry URL with a
 # flat rename (`url#/<flat-name>.tgz`, the cockpit shape — SRPM

@@ -282,6 +282,31 @@ class OfflineInstallChecks(LintFixture):
         self.assertTrue(has_fail(lint.check_offline_installs(spec), "offline-build"))
 
 
+class NodeVersionChecks(LintFixture):
+    def test_pinned_node_major_fails(self):
+        spec = self.spec_with(extra="""
+BuildRequires:  nodejs24
+Requires:       nodejs24
+%install
+cat > %{buildroot}%{_bindir}/t <<'EOF'
+exec /usr/bin/node24 /usr/lib/node_modules/t/main.mjs "$@"
+EOF
+""")
+        self.assertTrue(has_fail(lint.check_node_major_pin(spec), "node-major-pin"))
+
+    def test_default_node_ok(self):
+        spec = self.spec_with(extra="""
+BuildRequires:  nodejs-default
+BuildRequires:  npm-default
+Requires:       nodejs
+%install
+cat > %{buildroot}%{_bindir}/t <<'EOF'
+exec /usr/bin/node /usr/lib/node_modules/t/main.mjs "$@"
+EOF
+""")
+        self.assertEqual(lint.check_node_major_pin(spec), [])
+
+
 class CargoJobChecks(LintFixture):
     def test_extra_job_flag_fails(self):
         spec = self.spec_with(extra="""

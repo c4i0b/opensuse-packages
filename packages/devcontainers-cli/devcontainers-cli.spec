@@ -11,8 +11,8 @@ URL:            https://github.com/devcontainers/cli
 Source0:        devcontainers-cli-%{version}.tgz
 BuildArch:      noarch
 
-BuildRequires:  nodejs24
-Requires:       nodejs24
+BuildRequires:  nodejs-default
+Requires:       nodejs
 # OCI backend used by the up/build/exec commands (docker works too)
 Recommends:     podman
 
@@ -40,7 +40,7 @@ cp -a . %{buildroot}%{_prefix}/lib/node_modules/%{name}/
 install -Dpm755 /dev/null %{buildroot}%{_bindir}/devcontainer
 cat > %{buildroot}%{_bindir}/devcontainer <<'EOF'
 #!/bin/sh
-exec /usr/bin/node24 %{_prefix}/lib/node_modules/devcontainers-cli/devcontainer.js "$@"
+exec /usr/bin/node %{_prefix}/lib/node_modules/devcontainers-cli/devcontainer.js "$@"
 EOF
 
 # Yargs has completion() enabled but no `completion` command (no script to
@@ -60,11 +60,11 @@ EOF
 %check
 # Scratch HOME per repo convention; call the interpreter directly since the
 # wrapper hardcodes installed paths
-HOME=%{_builddir} %{_bindir}/node24 devcontainer.js --version
-HOME=%{_builddir} %{_bindir}/node24 devcontainer.js --help >/dev/null
+HOME=%{_builddir} %{_bindir}/node devcontainer.js --version
+HOME=%{_builddir} %{_bindir}/node devcontainer.js --help >/dev/null
 # completion engine must answer both subcommands and per-command flags
-test "$(HOME=%{_builddir} %{_bindir}/node24 devcontainer.js --get-yargs-completions devcontainer '' | tr '\n' ' ')" = "up set-up build run-user-commands read-configuration outdated upgrade features templates exec "
-HOME=%{_builddir} %{_bindir}/node24 devcontainer.js --get-yargs-completions devcontainer up -- | grep -q -- --workspace-folder
+test "$(HOME=%{_builddir} %{_bindir}/node devcontainer.js --get-yargs-completions devcontainer '' | tr '\n' ' ')" = "up set-up build run-user-commands read-configuration outdated upgrade features templates exec "
+HOME=%{_builddir} %{_bindir}/node devcontainer.js --get-yargs-completions devcontainer up -- | grep -q -- --workspace-folder
 
 %files
 %license LICENSE.txt ThirdPartyNotices.txt

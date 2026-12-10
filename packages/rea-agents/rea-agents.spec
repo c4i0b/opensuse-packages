@@ -20,14 +20,14 @@ Source11:       node_modules.spec.inc
 %include %_sourcedir/node_modules.spec.inc
 ExclusiveArch:  x86_64
 
-BuildRequires:  nodejs24
+BuildRequires:  nodejs-default
 BuildRequires:  npm-default
 BuildRequires:  local-npm-registry
 # rea refuses to start on Node below its engines floor; the check section
 # re-derives the floor from package.json, this macro is only the Requires
 # fallback
 %global node_floor 24.22.1
-Requires:       nodejs24 >= 1:%{node_floor}
+Requires:       nodejs >= %{node_floor}
 
 # env-node shebangs across the npm payload; the wrapper is the entrypoint
 %global __brp_mangle_shebangs %{nil}
@@ -72,25 +72,26 @@ for b in rea rea-agents; do
     install -Dpm755 /dev/null %{buildroot}%{_bindir}/$b
     cat > %{buildroot}%{_bindir}/$b <<'EOF'
 #!/bin/sh
-exec /usr/bin/node24 /usr/lib/node_modules/rea-agents/scripts/rea.mjs "$@"
+exec /usr/bin/node /usr/lib/node_modules/rea-agents/scripts/rea.mjs "$@"
 EOF
 done
 
 %check
 # Scratch HOME: first run writes user-level state.
 # rea hard-exits on Node below its engines floor; smoke-run only where the
-# buildroot nodejs24 meets it. The floor comes from package.json engines for
-# the nodejs24 major we wrap (survives version bumps without spec edits),
-# falling back to the node_floor macro when engines has no match.
-runtime=$(rpm -q --qf '%%{version}' nodejs24)
+# buildroot default Node meets it. The runtime version comes from the node
+# binary (nodejs-default's own package version is the packaging version),
+# and the floor from package.json engines, so a Node major bump needs no
+# spec edit. Fall back to node_floor when engines has no match.
+runtime=$(/usr/bin/node --version | sed 's/^v//')
 floor=$(sed -n 's/.*"nod[e]": *"\([^"]*\)".*/\1/p' package.json \
-    | grep -oE '\b24\.[0-9]+\.[0-9]+' | sort -V | tail -1)
+    | grep -oE '\b[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1)
 floor=${floor:-%%{node_floor}}
 if [ "$(printf '%%s\n%s\n' "$floor" "$runtime" | sort -V | tail -1)" = "$runtime" ]; then
-    HOME=%{_builddir} node24 scripts/rea.mjs --version
-    HOME=%{_builddir} node24 scripts/rea.mjs --help >/dev/null
+    HOME=%{_builddir} node scripts/rea.mjs --version
+    HOME=%{_builddir} node scripts/rea.mjs --help >/dev/null
 else
-    echo "distro nodejs24 $runtime below rea's $floor floor; skipping smoke run"
+    echo "distro node $runtime below rea's $floor floor; skipping smoke run"
 fi
 
 %files

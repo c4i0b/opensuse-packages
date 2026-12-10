@@ -50,7 +50,7 @@
 # - env-node shebangs across the payload: keep
 #   %%global __brp_mangle_shebangs %%{nil} and filter env-script-interpreter
 #   et al. in <name>.rpmlintrc; the /usr/bin/<name> wrapper is the
-#   entrypoint and calls node24 directly.
+#   entrypoint and calls node directly.
 #
 # Pair with this _service:
 #
@@ -63,9 +63,11 @@
 #     </service>
 #   </services>
 #
-# openSUSE vs Fedora: the npm CLI comes from `npm-default` (nodejs24 alone
-# has no usable /usr/bin/npm) and the interpreter binary is /usr/bin/node24
-# (Fedora's node-24/npm-24 do not exist here).
+# openSUSE vs Fedora: the npm CLI comes from `npm-default` (node alone has no
+# usable /usr/bin/npm) and the interpreter is /usr/bin/node. Never pin a Node
+# major: nodejs24 became unresolvable in Tumbleweed when libicu79 replaced
+# libicu78 (the stale binary still needed libicuuc.so.78); nodejs-default
+# tracks the current major and npm-default pulls its matching npm.
 
 # noarch variant: strip arch payloads in %install like openclaw (ELF, wasm,
 # per-platform dirs). Archful variant (native addon prebuilds, e.g.
@@ -83,10 +85,10 @@ Source11:       node_modules.spec.inc
 %include %_sourcedir/node_modules.spec.inc
 BuildArch:      noarch
 
-BuildRequires:  nodejs24
+BuildRequires:  nodejs-default
 BuildRequires:  npm-default
 BuildRequires:  local-npm-registry
-Requires:       nodejs24
+Requires:       nodejs
 
 # env-node shebangs across the npm payload; the wrapper is the entrypoint
 %global __brp_mangle_shebangs %{nil}
@@ -105,7 +107,7 @@ local-npm-registry %{_sourcedir} install \
     --omit=dev --ignore-scripts --no-audit --no-fund
 
 %build
-# postinstall completion steps, if upstream needs any, run here (node24 ...)
+# postinstall completion steps, if upstream needs any, run here (node ...)
 
 %install
 install -d -m755 %{buildroot}%{_prefix}/lib/node_modules/%{name}
@@ -114,12 +116,12 @@ cp -a . %{buildroot}%{_prefix}/lib/node_modules/%{name}/
 install -Dpm755 /dev/null %{buildroot}%{_bindir}/__BIN__
 cat > %{buildroot}%{_bindir}/__BIN__ <<'EOF'
 #!/bin/sh
-exec /usr/bin/node24 /usr/lib/node_modules/__NAME__/__ENTRY__ "$@"
+exec /usr/bin/node /usr/lib/node_modules/__NAME__/__ENTRY__ "$@"
 EOF
 
 %check
 # Scratch HOME: first run writes user-level state
-HOME=%{_builddir} node24 \
+HOME=%{_builddir} node \
     %{buildroot}%{_prefix}/lib/node_modules/%{name}/__ENTRY__ --version
 
 %files

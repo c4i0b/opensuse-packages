@@ -45,8 +45,11 @@ and any `pip`/`uv pip install` without `--no-index` (check `offline-build`).
   in the template: bundled deps (`"inBundle": true`) are npm-packed
   from the tarball itself; a shipped `npm-shrinkwrap.json` doubles as the lockfile and must
   be removed in %prep (its resolved URLs bypass the local registry); the
-  npm CLI needs `BuildRequires: npm-default` (nodejs24 alone has none) and
-  the interpreter is `/usr/bin/node24`. Local pre-flight builds expand the
+  npm CLI needs `BuildRequires: npm-default` (node alone has none) and
+  the interpreter is `/usr/bin/node`. Do not pin a Node major: `nodejs24`
+  went unresolvable in Tumbleweed after the ICU 78 → 79 bump (its binary
+  still required `libicuuc.so.78`), while `nodejs-default` tracks the
+  current default. The linter's `node-major-pin` FAIL guards this. Local pre-flight builds expand the
   cpio flat into the package dir via `fetch.sh` (never committed).
 - **bundled venv** (hermes-agent): the closure comes from upstream's lock
   (uv.lock) via `uv export --frozen`, downloaded client-side into

@@ -779,6 +779,27 @@ def check_offline_installs(spec: SpecModel) -> list[Finding]:
     return out
 
 
+def check_node_major_pin(spec: SpecModel) -> list[Finding]:
+    # red: nodejs24 went unresolvable in Tumbleweed after libicu79 replaced
+    # libicu78 — the published nodejs24 binary still needed libicuuc.so.78.
+    # A pinned major cannot be fixed from our specs; nodejs-default (with
+    # npm-default) tracks the current default and /usr/bin/node survives
+    # major bumps.
+    out = []
+    for i, ln in enumerate(spec.lines, 1):
+        if (re.search(r"^(?:BuildRequires|Requires):\s*nodejs\d+\b", ln)
+                or re.search(r"(?<![\w-])node\d+\b", ln)):
+            out.append(Finding(FAIL, "node-major-pin",
+                "Node major is pinned (`nodejs24`/`node24`): when the "
+                "distro bumps ICU or drops that major, the package goes "
+                "unresolvable and cannot be fixed from the spec (red: "
+                "openclaw/rea-agents/devcontainers-cli, nodejs24 needing "
+                "libicuuc.so.78). Use `BuildRequires: nodejs-default`, "
+                "`Requires: nodejs` and `/usr/bin/node`; `npm-default` "
+                "supplies the matching npm.", line=i))
+    return out
+
+
 def check_cargo_job_flag(spec: SpecModel) -> list[Finding]:
     # red: solidcraft 0.60.0 — %{cargo_build} already passes
     # -j${RPM_BUILD_NCPUS}; a second -j on the macro arguments makes cargo
@@ -1038,6 +1059,7 @@ _CHECKS = [
     check_service_download_url,
     check_rpm_payload_extract,
     check_offline_installs,
+    check_node_major_pin,
     check_cargo_job_flag,
     check_upstream_asset_copy,
     check_vendored_git_rev_guard,
