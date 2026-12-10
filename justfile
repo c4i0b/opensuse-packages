@@ -86,9 +86,10 @@ results pkg:
 status:
     {{runner}} osc -A {{OBS_API}} results "home:{{OBS_USER}}"
 
-# Watch in-flight builds until all finish; non-zero if any failed
-watch interval="90":
-    {{runner}} tools/watch-build.sh {{interval}}
+# Watch in-flight builds; alerts on each fresh failure as it appears.
+# fail_fast=1 stops at the first failure instead of waiting for all builds.
+watch interval="90" deadline="7200" fail_fast="0":
+    {{runner}} tools/watch-build.sh {{interval}} {{deadline}} {{fail_fast}}
 
 # Show the OBS buildlog of one package (default opensuse_tumbleweed x86_64)
 log pkg repo=OBS_REPO:

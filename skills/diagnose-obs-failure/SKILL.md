@@ -63,4 +63,7 @@ is long, then work on the file.
 
 `just lint`, commit, then `just push packages/<name> "<msg>"` (the push
 re-runs the lint gate first). Watch the rebuild with
-`just results packages/<name>` and pull the log again if it fails.
+`just results packages/<name>` and pull the log again if it fails. For a
+fleet-wide wait, `just watch` alerts on each fresh failure as soon as a poll
+sees it (deduplicated; an outdated result stops counting until the rebuild
+is dispatched). Use `just watch 90 7200 1` to stop at the first failure.
