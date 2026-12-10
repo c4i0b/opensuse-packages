@@ -13,6 +13,12 @@
     <param name="file">*.tar</param>
     <param name="compression">zst</param>
   </service>
+  <service name="download_url">
+    <param name="protocol">https</param>
+    <param name="host">github.com</param>
+    <param name="path">/storytold/harfbuzz/archive/f32ed1e548eaa8852bff47e49a90629a013a2faa.tar.gz</param>
+    <param name="filename">harfbuzz-f32ed1e548eaa8852bff47e49a90629a013a2faa.tar.gz</param>
+  </service>
   <service name="set_version" mode="serveronly"/>
   <!-- cargo_vendor is not in the server-side allowlist of api.opensuse.org:
        vendor.tar.zst is regenerated client-side (see rust-source.spec.tpl)

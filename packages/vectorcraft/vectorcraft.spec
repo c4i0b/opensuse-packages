@@ -67,7 +67,10 @@ for d in vendor/atspi-common-*/xml; do
 done
 export CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-%{cargo_build}
+# Default members include xtask, whose include_str!("../../.github/...") is
+# absent from the OBS source tarball (tar_scm drops .github): build only the
+# shipped app instead of the whole workspace.
+%{cargo_build} -p %{name}
 
 %install
 install -Dpm 0755 target/release/%{name} %{buildroot}%{_bindir}/%{name}

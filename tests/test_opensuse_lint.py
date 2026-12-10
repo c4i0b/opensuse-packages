@@ -282,6 +282,63 @@ class OfflineInstallChecks(LintFixture):
         self.assertTrue(has_fail(lint.check_offline_installs(spec), "offline-build"))
 
 
+class UpstreamAssetChecks(LintFixture):
+    def test_hardcoded_asset_list_fails(self):
+        # red: hermes-agent 1.0.0 dropped optional-mcps and %install died
+        spec = self.spec_with(extra="""
+%install
+uv venv --python /usr/bin/python3.14 "$venvdir"
+cp -a skills locales optional-mcps %{buildroot}%{_datadir}/t/
+""")
+        self.assertTrue(has_fail(lint.check_upstream_asset_copy(spec), "asset-list-copy"))
+
+    def test_guarded_asset_copy_without_core_guard_fails(self):
+        spec = self.spec_with(extra="""
+%install
+uv venv --python /usr/bin/python3.14 "$venvdir"
+for p in skills locales; do
+    [ -e "$p" ] || continue
+    cp -a "$p" %{buildroot}%{_datadir}/t/
+done
+""")
+        self.assertTrue(has_fail(lint.check_upstream_asset_copy(spec), "asset-payload-guard"))
+
+    def test_guarded_asset_copy_with_core_guard_ok(self):
+        spec = self.spec_with(extra="""
+%install
+uv venv --python /usr/bin/python3.14 "$venvdir"
+for p in skills locales; do
+    [ -e "$p" ] || continue
+    cp -a "$p" %{buildroot}%{_datadir}/t/
+done
+[ -d %{buildroot}%{_datadir}/t/skills ] || exit 1
+""")
+        self.assertEqual(lint.check_upstream_asset_copy(spec), [])
+
+
+class VendoredGitRevChecks(LintFixture):
+    def test_pinned_git_source_without_guard_fails(self):
+        # red: wordcraft 0.21.0 — Cargo.lock can move the harfbuzz pin while
+        # the Source keeps compiling the old tree
+        spec = self.spec_with(extra="""
+%global t_rev f32ed1e548eaa8852bff47e49a90629a013a2faa
+Source2:        t-%{t_rev}.tar.gz
+""")
+        codes_ = codes(lint.check_vendored_git_rev_guard(spec))
+        self.assertIn("vendored-git-rev-drift", codes_)
+        self.assertIn("vendored-git-path-repair", codes_)
+
+    def test_pinned_git_source_with_guard_and_repair_ok(self):
+        spec = self.spec_with(extra="""
+%global t_rev f32ed1e548eaa8852bff47e49a90629a013a2faa
+Source2:        t-%{t_rev}.tar.gz
+%prep
+grep -qF "rev=%{t_rev}" Cargo.lock || exit 1
+ln -s t-%{t_rev}/src src
+""")
+        self.assertEqual(lint.check_vendored_git_rev_guard(spec), [])
+
+
 class VendorPinChecks(LintFixture):
     def test_pin_drift_between_spec_and_fetch_fails(self):
         spec = self.spec_with(

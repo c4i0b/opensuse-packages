@@ -54,7 +54,10 @@ lockstep_xml="$(echo vendor2/atspi-common-*/xml)"
 [ -d "$lockstep_xml" ] && export LOCKSTEP_XML_PATH="$(pwd)/$lockstep_xml"
 export CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-%{cargo_build}
+# Virtual workspace: build only what we ship, not xtask/web/gallery. A
+# single solidcraft-engine rustc needs >8 GB (0.60.0 OOM), so keep cargo to
+# one job: the worker's 16 GB cannot hold four of them.
+%{cargo_build} -j1 -p %{name} -p %{name}-cli
 
 %install
 install -Dpm755 target/release/%{name} %{buildroot}%{_bindir}/%{name}

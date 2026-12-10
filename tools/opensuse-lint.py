@@ -779,6 +779,79 @@ def check_offline_installs(spec: SpecModel) -> list[Finding]:
     return out
 
 
+def check_upstream_asset_copy(spec: SpecModel) -> list[Finding]:
+    # red: hermes-agent 1.0.0 — upstream retired `optional-mcps`, so a
+    # hardcoded `cp -a skills locales optional-mcps ...` died in %install.
+    # Optional asset dirs come and go between releases: copy what exists
+    # and assert the core payload is still there.
+    if "uv venv" not in spec.text:
+        return []
+    script = re.sub(r"\\\n\s*", " ", spec.text)
+    out = []
+    bare = False
+    for lineno, line in enumerate(script.splitlines(), 1):
+        tokens = line.split()
+        if len(tokens) < 4 or tokens[0] != "cp" or tokens[1] != "-a":
+            continue
+        dest = tokens[-1]
+        if "%{_datadir}" not in dest:
+            continue
+        sources = [t for t in tokens[2:-1] if not t.startswith("-")]
+        if len(sources) >= 2:
+            bare = True
+            out.append(Finding(FAIL, "asset-list-copy",
+                f"hardcoded asset list copied into {dest} "
+                f"({', '.join(sources)}): upstream adds/retires optional "
+                "dirs between releases and a missing one kills %install "
+                "(red: hermes-agent 1.0.0, optional-mcps). Copy only what "
+                'exists (`for p in ...; do [ -e "$p" ] || continue; '
+                'cp -a "$p" ...; done`).', line=lineno))
+    if not bare and 'cp -a "$p"' in script and not re.search(
+        r"\[\s*-d\s+[^\n]*%\{_datadir\}[^\n]*\]\s*\|\|\s*exit", script
+    ):
+        out.append(Finding(FAIL, "asset-payload-guard",
+            "guarded asset copy without a core payload assertion: if "
+            "upstream renames/removes the payload the venv installs fine "
+            "and the package ships empty. Add `[ -d .../payload ] || exit 1` "
+            "after the copy loop (red: hermes-agent)."))
+    return out
+
+
+def check_vendored_git_rev_guard(spec: SpecModel) -> list[Finding]:
+    # red: wordcraft 0.21.0 — harfbuzz-subset-sys (a git crate in rust/)
+    # references ../../src from its flattened vendor dir, so the build
+    # needs the pinned enclosing repo as a Source plus a path repair.
+    # A bump that moves Cargo.lock's pin without moving the Source silently
+    # compiles stale sources: the spec must assert the rev is still locked.
+    out = []
+    for m in re.finditer(r"^%global\s+(\w+_rev)\s+([0-9a-f]{40})\s*$",
+                         spec.text, re.M):
+        macro, rev = m.group(1), m.group(2)
+        sources = "\n".join(ln for ln in spec.lines
+                            if re.match(r"^Source\d*:", ln))
+        if f"%{{{macro}}}" not in sources and rev[:8] not in sources:
+            continue
+        guard = bool(re.search(r"grep\s+-qF[^\n]*Cargo\.lock", spec.text))
+        repair = bool(re.search(rf"ln\s+-s[^\n]*%{{{macro}}}", spec.text))
+        if guard and repair:
+            continue
+        line = spec.lines.index(m.group(0)) + 1
+        pin = "%{" + macro + "}"
+        if not guard:
+            out.append(Finding(FAIL, "vendored-git-rev-drift",
+                f"Source pinned to {pin} but Cargo.lock is not guarded: a "
+                "bump that moves the git rev would silently compile the "
+                'stale pinned tree. Add `grep -qF "?rev=' + pin + '" '
+                'Cargo.lock || exit 1` in %prep.', line=line))
+        if not repair:
+            out.append(Finding(FAIL, "vendored-git-path-repair",
+                f"Source pinned to {pin} has no `ln -s` path repair: a "
+                "vendored git crate from a repo subdirectory cannot reach "
+                "files above its flattened package root (red: "
+                "harfbuzz-subset-sys ../../src).", line=line))
+    return out
+
+
 def check_vendor_pin_drift(spec: SpecModel) -> list[Finding]:
     # red class: python-venv-wheels specs pin build-backend wheels (e.g.
     # setuptools==X) that fetch.sh --vendor must download into wheels.tar.zst.
@@ -947,6 +1020,8 @@ _CHECKS = [
     check_service_download_url,
     check_rpm_payload_extract,
     check_offline_installs,
+    check_upstream_asset_copy,
+    check_vendored_git_rev_guard,
     check_lockfile_version,
     check_upstream_vendored,
     check_vendor_pin_drift,

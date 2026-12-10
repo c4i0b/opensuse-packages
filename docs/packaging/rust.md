@@ -57,6 +57,26 @@ load-bearing: a plain `vendor/"$crate"-*` prefix matches siblings
 aborted — wordcraft 0.20.1). Do not use one `ls -d` for both names: `ls`
 exits nonzero when the unversioned literal is absent even if the glob hits.
 
+A git crate that lives in a repo subdirectory can reference files above its
+package root (`harfbuzz-subset-sys` at `rust/` compiles
+`../../src/harfbuzz-subset.cc`): `cargo vendor` flattens the package, so
+those paths land outside the tree and the build dies with "No such file
+or directory". Ship the enclosing repo as its own Source pinned to the
+lock rev and make the expected relative path resolve to it in `%prep`
+(wordcraft symlinks the workspace-root `src`); do not edit the vendored
+`build.rs`, cargo rejects the changed checksum. The linter guards both
+halves (`vendored-git-rev-drift`, `vendored-git-path-repair`) so a bump
+that moves the lock pin fails loud.
+
+Virtual workspaces with extra members (`xtask`, web/gallery apps) must be
+built with the shipped package only: `%{cargo_build} -p %{name}`. A
+workspace-wide build drags in developer tools whose sources OBS does not
+ship (vectorcraft's `xtask` reads `.github/workflows/ci.yml`, dropped by
+`tar_scm`) and compiles a much larger dependency graph. When one rustc
+still exceeds the worker RAM (solidcraft-engine needed >8 GB), drop cargo
+to one job (`%{cargo_build} -j1 -p ...`) — four such rustc processes
+OOM-kill the worker even with the profile/rustflags mitigations above.
+
 ## Worker OOM (rustc)
 
 The distro RUSTFLAGS inject `-C debuginfo=2` and release profiles use

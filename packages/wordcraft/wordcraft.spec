@@ -23,7 +23,12 @@ License:        MIT OR Apache-2.0
 URL:            https://github.com/storytold/wordcraft
 Source0:        wordcraft-%{version}.tar.zst
 Source1:        vendor.tar.zst
-Source2:        %{name}.desktop
+# harfbuzz-subset-sys lives in the upstream repo's rust/ dir and compiles
+# ../../src/harfbuzz-subset.cc; cargo vendor flattens the package, so ship
+# the enclosing tree pinned to Cargo.lock's rev and repair the path in %prep
+%global harfbuzz_rev f32ed1e548eaa8852bff47e49a90629a013a2faa
+Source2:        harfbuzz-%{harfbuzz_rev}.tar.gz
+Source3:        %{name}.desktop
 
 BuildRequires:  cargo-packaging
 BuildRequires:  gcc
@@ -48,6 +53,8 @@ merge. It reads and writes .docx documents and runs natively on Linux.
 
 %prep
 %autosetup -p1 -a1
+# autosetup honors only the last -a, so the harfbuzz tree is unpacked by hand
+tar -xf %{SOURCE2}
 
 # cargo eagerly validates every [patch.crates-io] git entry against its
 # source: crates outside the dependency graph are never vendored and the
@@ -59,6 +66,16 @@ for crate in $(awk '/^\[patch\.crates-io\]/{f=1;next} /^\[/{f=0} f && /= \{ git/
     compgen -G "vendor/$crate" >/dev/null || compgen -G "vendor/$crate-[0-9]*" >/dev/null || sed -i "/^$crate = { git = /d" Cargo.toml
 done
 
+# The vendored harfbuzz-subset-sys still looks for ../../src relative to the
+# flattened crate dir (the workspace root here). Make that path resolve to
+# the Source2 checkout; editing the crate's build.rs would break cargo's
+# checksum. Fail loud if a bump moves the lock pin without updating Source2.
+grep -qF "harfbuzz.git?rev=%{harfbuzz_rev}" Cargo.lock \
+    || { echo "error: Cargo.lock no longer pins harfbuzz %{harfbuzz_rev}; update harfbuzz_rev" >&2
+         exit 1; }
+test ! -e src
+ln -s harfbuzz-%{harfbuzz_rev}/src src
+
 %build
 # zbus-lockstep's validate macro looks for ../xml relative to the crate
 # being compiled: in a vendored tree that resolves to the vendored "xml"
@@ -69,12 +86,12 @@ for d in vendor/atspi-common-*/xml; do
 done
 export CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-%{cargo_build}
+%{cargo_build} -p %{name}
 
 %install
 install -Dpm 0755 target/release/%{name} %{buildroot}%{_bindir}/%{name}
 
-install -Dpm 0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/%{desktop_id}.desktop
+install -Dpm 0644 %{SOURCE3} %{buildroot}%{_datadir}/applications/%{desktop_id}.desktop
 
 # ship whatever sizes upstream provides (they change between releases);
 # glob the desktop id, not everything: variant icons (e.g. a -nightly

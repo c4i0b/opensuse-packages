@@ -25,6 +25,13 @@ openSUSE package names can differ from PyPI names (hyphen → underscore:
 `python3-dbus_fast`). Verify the binary package name with
 `zypper se`/`zypper info` before adding a `Requires:`.
 
+Upstream asset dirs copied into `%{_datadir}` come and go between releases
+(`optional-mcps` vanished in hermes-agent 1.0.0): copy only what exists
+(`for p in ...; do [ -e "$p" ] || continue; cp -a "$p" ...; done`) and guard
+the core payload (`[ -d .../skills ] || exit 1`) so a hardcoded list never
+breaks `%install` on the next bump. The linter's `asset-list-copy` and
+`asset-payload-guard` FAILs pin this.
+
 ## Bundled venv when the distro cannot provide the deps
 
 Per-module `python3-*` deps are the default — but when upstream's lock
