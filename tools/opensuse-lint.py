@@ -779,6 +779,24 @@ def check_offline_installs(spec: SpecModel) -> list[Finding]:
     return out
 
 
+def check_cargo_job_flag(spec: SpecModel) -> list[Finding]:
+    # red: solidcraft 0.60.0 — %{cargo_build} already passes
+    # -j${RPM_BUILD_NCPUS}; a second -j on the macro arguments makes cargo
+    # abort with "the argument '--jobs <N>' cannot be used multiple times".
+    # Lower the env variable before the macro instead.
+    out = []
+    for i, ln in enumerate(spec.lines, 1):
+        if "%{cargo_build}" not in ln or ln.lstrip().startswith("#"):
+            continue
+        if re.search(r"(?<![\w-])-j\s*\d+", ln):
+            out.append(Finding(FAIL, "cargo-duplicate-jobs",
+                "%{cargo_build} already passes -j${RPM_BUILD_NCPUS}; cargo "
+                "rejects a second `--jobs` argument. Set "
+                "`export RPM_BUILD_NCPUS=1` before the macro instead.",
+                line=i))
+    return out
+
+
 def check_upstream_asset_copy(spec: SpecModel) -> list[Finding]:
     # red: hermes-agent 1.0.0 — upstream retired `optional-mcps`, so a
     # hardcoded `cp -a skills locales optional-mcps ...` died in %install.
@@ -1020,6 +1038,7 @@ _CHECKS = [
     check_service_download_url,
     check_rpm_payload_extract,
     check_offline_installs,
+    check_cargo_job_flag,
     check_upstream_asset_copy,
     check_vendored_git_rev_guard,
     check_lockfile_version,

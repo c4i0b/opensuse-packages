@@ -282,6 +282,23 @@ class OfflineInstallChecks(LintFixture):
         self.assertTrue(has_fail(lint.check_offline_installs(spec), "offline-build"))
 
 
+class CargoJobChecks(LintFixture):
+    def test_extra_job_flag_fails(self):
+        spec = self.spec_with(extra="""
+%build
+%{cargo_build} -j1 -p t
+""")
+        self.assertTrue(has_fail(lint.check_cargo_job_flag(spec), "cargo-duplicate-jobs"))
+
+    def test_env_job_override_ok(self):
+        spec = self.spec_with(extra="""
+%build
+export RPM_BUILD_NCPUS=1
+%{cargo_build} -p t
+""")
+        self.assertEqual(lint.check_cargo_job_flag(spec), [])
+
+
 class UpstreamAssetChecks(LintFixture):
     def test_hardcoded_asset_list_fails(self):
         # red: hermes-agent 1.0.0 dropped optional-mcps and %install died
