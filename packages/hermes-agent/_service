@@ -5,7 +5,7 @@
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">github.com</param>
-    <param name="path">/NousResearch/hermes-agent/archive/refs/tags/v1.0.0.tar.gz</param>
-    <param name="filename">hermes-agent-1.0.0.tar.gz</param>
+    <param name="path">/NousResearch/hermes-agent/archive/refs/tags/v1.0.1.tar.gz</param>
+    <param name="filename">hermes-agent-1.0.1.tar.gz</param>
   </service>
 </services>
