@@ -1,5 +1,5 @@
 Name:           oxker
-Version:        0.13.4
+Version:        0.14.0
 Release:        0
 Summary:        TUI to view and control docker containers
 License:        MIT
