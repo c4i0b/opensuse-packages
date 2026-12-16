@@ -1,5 +1,5 @@
 Name:           fish-autopair
-Version:        1.0.4
+Version:        2.0.0
 Release:        0
 Summary:        Automatic insertion of matching brackets and quotes for the fish shell
 License:        MIT
