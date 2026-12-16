@@ -2,7 +2,7 @@
   <service name="download_url">
     <param name="protocol">https</param>
     <param name="host">github.com</param>
-    <param name="path">/jorgebucaran/autopair.fish/archive/refs/tags/2.0.0.tar.gz</param>
-    <param name="filename">fish-autopair-2.0.0.tar.gz</param>
+    <param name="path">/jorgebucaran/autopair.fish/archive/refs/tags/2.1.0.tar.gz</param>
+    <param name="filename">fish-autopair-2.1.0.tar.gz</param>
   </service>
 </services>
