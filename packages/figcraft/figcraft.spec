@@ -1,5 +1,5 @@
 Name:           figcraft
-Version:        0.20.0
+Version:        0.21.0
 Release:        0
 Summary:        Interface design and prototyping tool with live collaboration
 
