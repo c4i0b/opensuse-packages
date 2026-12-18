@@ -9,7 +9,7 @@
 ExclusiveArch:  x86_64
 
 Name:           opencode-desktop-bin
-Version:        2.6.3
+Version:        2.6.4
 Release:        0
 Summary:        Desktop app for OpenCode, the open source AI coding agent (Electron)
 License:        MIT
