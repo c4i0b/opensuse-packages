@@ -9,7 +9,7 @@
 ExclusiveArch:  x86_64
 
 Name:           desktop-plus-bin
-Version:        4.0.0.0
+Version:        4.0.2.0
 Release:        0
 Summary:        A GitHub Desktop fork with advanced functionality and improvements
 License:        MIT
