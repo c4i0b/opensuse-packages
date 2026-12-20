@@ -1,5 +1,5 @@
 Name:           waydroid-helper
-Version:        0.3.4
+Version:        0.3.5
 Release:        0
 Summary:        A GUI application for Waydroid configuration and extension installation
 License:        GPL-3.0-or-later
