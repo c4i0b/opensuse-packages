@@ -3,7 +3,7 @@
 # NOTE: openSUSE:Factory carries zapzap 6.4.x — this package tracks current
 # upstream (7.x) ahead of the official one.
 Name:           zapzap
-Version:        7.5.1
+Version:        7.5.3
 Release:        0
 Summary:        WhatsApp desktop application written in PyQt6 + QtWebEngine
 License:        GPL-3.0-or-later
