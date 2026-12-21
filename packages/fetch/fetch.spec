@@ -1,5 +1,5 @@
 Name:           fetch
-Version:        2.3.0
+Version:        3.0.0
 Release:        0
 Summary:        Animated 3D fetch tool for your terminal
 License:        ISC
