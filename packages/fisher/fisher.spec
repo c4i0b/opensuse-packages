@@ -1,5 +1,5 @@
 Name:           fisher
-Version:        4.4.8
+Version:        5.0.0
 Release:        0
 Summary:        A plugin manager for the Fish shell
 License:        MIT
