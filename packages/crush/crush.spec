@@ -1,5 +1,5 @@
 Name:           crush
-Version:        1.1.0
+Version:        1.2.0
 Release:        0
 Summary:        Agentic coding assistant for the terminal
 License:        FSL-1.1-MIT
