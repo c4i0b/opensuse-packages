@@ -1,5 +1,5 @@
 Name:           ludusavi
-Version:        0.31.0
+Version:        0.32.1
 Release:        0
 Summary:        Game save backup tool
 License:        MIT
