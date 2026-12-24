@@ -1,5 +1,5 @@
 Name:           fish-fzf
-Version:        11.0
+Version:        11.1
 Release:        0
 Summary:        Fzf key bindings for the fish shell
 License:        MIT
