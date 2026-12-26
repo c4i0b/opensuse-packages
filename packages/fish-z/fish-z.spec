@@ -31,13 +31,21 @@ install_vendor functions functions.d
 install_vendor completions completions.d
 install -Dpm644 man/man1/z.1 %{buildroot}%{_mandir}/man1/z.1
 
-%files
+# upstream drops vendor dirs between releases (autopair 2.1.0 ships only
+# conf.d): derive the packaged file list from what %install actually placed
+# in the buildroot instead of globbing dirs that may be gone
+filelist=%{_builddir}/%{name}-files.txt
+fishdir=%{buildroot}%{_datadir}/fish
+[ -d "$fishdir" ] || { echo "error: upstream ships no fish files" >&2; exit 1; }
+find "$fishdir" -mindepth 1 | sort | while IFS= read -r path; do
+  rel="${path#%{buildroot}}"
+  if [ -d "$path" ]; then echo "%dir $rel"; else echo "$rel"; fi
+done > "$filelist"
+[ -s "$filelist" ] || { echo "error: upstream ships no fish files" >&2; exit 1; }
+
+%files -f %{_builddir}/%{name}-files.txt
 %license LICENSE
 %{_mandir}/man1/z.1*
 %dir %{_datadir}/fish
-%dir %{_datadir}/fish/vendor_conf.d
-%{_datadir}/fish/vendor_conf.d/*.fish
-%dir %{_datadir}/fish/vendor_functions.d
-%{_datadir}/fish/vendor_functions.d/*.fish
 
 %changelog

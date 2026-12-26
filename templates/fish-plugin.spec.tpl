@@ -1,7 +1,10 @@
 # Template: Fish shell plugin (validated by packages/fisher).
 # Invariant: noarch, no build step. Files drop into the fish vendor dirs,
-# which must be owned via %dir or OBS check-filelist FAILs. Requires: fish
-# because the plugin is inert without it.
+# which must be owned via %dir or OBS check-filelist FAILs. Upstream drops
+# vendor dirs between releases (autopair 2.1.0 ships only conf.d), so the
+# %files list is generated from the installed tree (linter rule
+# guarded-install-filelist). Requires: fish because the plugin is inert
+# without it.
 # Changelog lives in <name>.changes (OBS merges it into %changelog).
 Name:           __NAME__
 Version:        __VERSION__
@@ -23,16 +26,30 @@ __DESCRIPTION__
 %build
 
 %install
-# Drop or extend per upstream layout (functions/, completions/, conf.d/):
-install -Dpm 0644 functions/__NAME__.fish %{buildroot}%{_datadir}/fish/vendor_functions.d/__NAME__.fish
-install -Dpm 0644 completions/__NAME__.fish %{buildroot}%{_datadir}/fish/vendor_completions.d/__NAME__.fish
+# Upstream ships different vendor dirs between releases (autopair 2.1.0
+# dropped functions/ and completions/): skip missing dirs and derive %files
+# from the buildroot instead of hardcoding dirs a bump may remove.
+install_vendor() {
+  # $2: vendor subdir; conf.d already ends in .d, the others do not
+  [ -d "$1" ] || return 0
+  for f in "$1"/*.fish; do
+    install -Dpm644 "$f" "%{buildroot}%{_datadir}/fish/vendor_$2/$(basename "$f")"
+  done
+}
+install_vendor conf.d conf.d
+install_vendor functions functions.d
+install_vendor completions completions.d
+filelist=%{_builddir}/%{name}-files.txt
+fishdir=%{buildroot}%{_datadir}/fish
+[ -d "$fishdir" ] || { echo "error: upstream ships no fish files" >&2; exit 1; }
+find "$fishdir" -mindepth 1 | sort | while IFS= read -r path; do
+  rel="${path#%{buildroot}}"
+  if [ -d "$path" ]; then echo "%dir $rel"; else echo "$rel"; fi
+done > "$filelist"
+[ -s "$filelist" ] || { echo "error: upstream ships no fish files" >&2; exit 1; }
 
-%files
+%files -f %{_builddir}/%{name}-files.txt
 %license LICENSE.md
 %dir %{_datadir}/fish
-%dir %{_datadir}/fish/vendor_functions.d
-%{_datadir}/fish/vendor_functions.d/__NAME__.fish
-%dir %{_datadir}/fish/vendor_completions.d
-%{_datadir}/fish/vendor_completions.d/__NAME__.fish
 
 %changelog
