@@ -134,8 +134,11 @@ Patch releases rename, drop and reintroduce files without warning:
   into `%{_datadir}/metainfo` / `%{_datadir}/licenses/%{name}`, seed a
   generated `%files -f` list with the wrapper (rpm rejects an empty list),
   derive the launcher from the bundle instead of parsing desktop files,
-  and add `Requires:` for a CLI the bundle symlinks to (linter rule
-  `optional-upstream-metadata`).
+  and add the CLI the bundle symlinks to in both `Requires:` and
+  `BuildRequires:` — OBS brp-25-symlink rejects a dangling link in the
+  buildroot (`ERROR: link target doesn't exist ... Add the package
+  providing the target to BuildRequires and Requires`; red:
+  opencode-desktop-bin 2.6.7). Linter rule `optional-upstream-metadata`.
 
 ## ExclusiveArch
 

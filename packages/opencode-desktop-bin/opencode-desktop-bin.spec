@@ -21,6 +21,9 @@ Source1:        https://raw.githubusercontent.com/anomalyco/opencode/v%{version}
 # parse the RPMv4 containers electron-builder ships in new releases)
 BuildRequires:  rpm
 BuildRequires:  desktop-file-utils
+# bundled launcher is a symlink into the CLI; brp-25-symlink rejects a
+# dangling link in the buildroot unless the target package is installed
+BuildRequires:  opencode
 
 # Host libs the bundled Electron dlopen()s; the bundle's requires are excluded
 Requires:       gtk3
