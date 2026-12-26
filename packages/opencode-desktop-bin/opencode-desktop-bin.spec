@@ -21,9 +21,6 @@ Source1:        https://raw.githubusercontent.com/anomalyco/opencode/v%{version}
 # parse the RPMv4 containers electron-builder ships in new releases)
 BuildRequires:  rpm
 BuildRequires:  desktop-file-utils
-# bundled launcher is a symlink into the CLI; brp-25-symlink rejects a
-# dangling link in the buildroot unless the target package is installed
-BuildRequires:  opencode
 
 # Host libs the bundled Electron dlopen()s; the bundle's requires are excluded
 Requires:       gtk3
@@ -66,10 +63,24 @@ if [ "$(printf '%s\n' "$appbins" | sed '/^$/d' | wc -l)" -ne 1 ]; then
 fi
 appbin="$appbins"
 
+# 2.6.7's payload is just a top-level symlink into the CLI
+# (ai.opencode -> ../../usr/bin/opencode, anchored at /opt/OpenCode).
+# Relocating to %{_libdir} breaks that relative target (it resolves to
+# ../usr/usr/bin/opencode) and OBS brp-25-symlink rejects the dangling link
+# in the buildroot. Drop the link and exec the CLI directly from the wrapper;
+# Requires: opencode covers runtime, while BuildRequires: opencode is
+# unresolvable on slowroll (nothing provides opentui = 0.8.4).
+if [ -L "opt/OpenCode/$appbin" ]; then
+  exec_target=%{_bindir}/opencode
+  rm -f "$appdir/$appbin"
+else
+  exec_target=%{_libdir}/opencode-desktop/$appbin
+fi
+
 install -d %{buildroot}%{_bindir}
 cat > %{buildroot}%{_bindir}/opencode-desktop <<EOF
 #!/bin/sh
-exec %{_libdir}/opencode-desktop/$appbin "\$@"
+exec $exec_target "\$@"
 EOF
 chmod 755 %{buildroot}%{_bindir}/opencode-desktop
 

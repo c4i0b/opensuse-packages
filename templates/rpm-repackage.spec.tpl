@@ -26,6 +26,12 @@
 #   desktop files): install only what is present and build %files from a
 #   generated file list seeded with the wrapper (linter red:
 #   optional-upstream-metadata; empty -f lists break rpmbuild).
+# - If upstream's bundled executable is a symlink into an external CLI,
+#   relocating the bundle to %{_libdir} breaks its relative target and
+#   OBS brp-25-symlink fails on the dangling link (opencode-desktop-bin
+#   2.6.7). Drop the link and exec the CLI directly from the wrapper;
+#   Requires: the CLI package (do not BuildRequires it: slowroll's
+#   package may be unresolvable, e.g. opencode's opentui pin).
 # - Changelog lives in <name>.changes (OBS merges it), %changelog stays empty.
 %define debug_package %{nil}
 %global __strip /bin/true

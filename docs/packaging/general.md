@@ -134,11 +134,15 @@ Patch releases rename, drop and reintroduce files without warning:
   into `%{_datadir}/metainfo` / `%{_datadir}/licenses/%{name}`, seed a
   generated `%files -f` list with the wrapper (rpm rejects an empty list),
   derive the launcher from the bundle instead of parsing desktop files,
-  and add the CLI the bundle symlinks to in both `Requires:` and
-  `BuildRequires:` — OBS brp-25-symlink rejects a dangling link in the
-  buildroot (`ERROR: link target doesn't exist ... Add the package
-  providing the target to BuildRequires and Requires`; red:
-  opencode-desktop-bin 2.6.7). Linter rule `optional-upstream-metadata`.
+  and `Requires:` the CLI package. Do not ship a top-level symlink into
+  that CLI: upstream anchors it at `/opt/OpenCode` (e.g.
+  `../../usr/bin/opencode`), so relocating the bundle to `%{_libdir}`
+  breaks the relative target and OBS brp-25-symlink fails `ERROR: link
+  target doesn't exist ...` (red: opencode-desktop-bin 2.6.7). Remove the
+  link and exec the CLI directly from the wrapper; adding the CLI to
+  `BuildRequires` is not a fix and breaks Slowroll when the distro's CLI
+  package is unresolvable (`nothing provides opentui = 0.8.4 needed by
+  opencode`). Linter rule `optional-upstream-metadata`.
 
 ## ExclusiveArch
 
