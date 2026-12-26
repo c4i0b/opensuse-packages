@@ -63,6 +63,11 @@ exec %{_libdir}/pear-desktop/youtube-music "\$@"
 EOF
 chmod 755 %{buildroot}%{_bindir}/pear-desktop
 
+# rpm rejects an empty -f list; seed it with the wrapper we always install
+filelist=%{_builddir}/%{name}-files.txt
+: > "$filelist"
+echo "%{_bindir}/pear-desktop" >> "$filelist"
+
 # Upstream desktop Exec points into the bundle; rewrite to our wrapper
 sed -i 's|^Exec=.*|Exec=pear-desktop %U|' "usr/share/applications/%{desktop_id}.desktop"
 grep -q '^Exec=pear-desktop' "usr/share/applications/%{desktop_id}.desktop" || {
@@ -78,14 +83,18 @@ for png in usr/share/icons/hicolor/*/apps/*.png; do
 done
 
 install -pm644 %{SOURCE1} LICENSE
-cp -a "opt/YouTube Music/LICENSE.electron.txt" "opt/YouTube Music/LICENSES.chromium.html" .
+# Electron-builder optional notice files: ship them only when present
+for lic in LICENSE.electron.txt LICENSES.chromium.html; do
+  [ -f "opt/YouTube Music/$lic" ] || continue
+  install -Dpm644 "opt/YouTube Music/$lic" "%{buildroot}%{_datadir}/licenses/%{name}/$lic"
+  echo "%{_datadir}/licenses/%{name}/$lic" >> "$filelist"
+done
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 
-%files
-%license LICENSE LICENSE.electron.txt LICENSES.chromium.html
-%{_bindir}/pear-desktop
+%files -f %{_builddir}/%{name}-files.txt
+%license LICENSE
 %{_libdir}/pear-desktop/
 %{_datadir}/applications/*.desktop
 # OBS check-filelist FAILs on unowned hicolor dirs

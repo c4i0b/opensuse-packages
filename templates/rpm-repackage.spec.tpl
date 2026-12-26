@@ -22,6 +22,10 @@
 # - The bundled Electron tree must not leak into rpm provides/requires ->
 #   __provides_exclude_from / __requires_exclude_from on %_libdir/__NAME__.
 # - OBS check-filelist FAILs on unowned hicolor dirs -> %dir lines in %files.
+# - Upstream churns optional metadata (metainfo, electron-builder notices,
+#   desktop files): install only what is present and build %files from a
+#   generated file list seeded with the wrapper (linter red:
+#   optional-upstream-metadata; empty -f lists break rpmbuild).
 # - Changelog lives in <name>.changes (OBS merges it), %changelog stays empty.
 %define debug_package %{nil}
 %global __strip /bin/true
@@ -77,24 +81,41 @@ exec %{_libdir}/__NAME__/__BIN__ "\$@"
 EOF
 chmod 755 %{buildroot}%{_bindir}/__NAME__
 
-# Upstream desktop Exec points into the bundle; rewrite to our wrapper
-sed -i 's|^Exec=.*|Exec=__NAME__ %U|' usr/share/applications/__APPID__.desktop
-install -Dpm644 usr/share/applications/__APPID__.desktop \
-  %{buildroot}%{_datadir}/applications/__APPID__.desktop
+# rpm rejects an empty -f list; seed it with the wrapper we always install
+filelist=%{_builddir}/%{name}-files.txt
+: > "$filelist"
+echo "%{_bindir}/__NAME__" >> "$filelist"
+
+# Upstream desktop Exec points into the bundle; rewrite to our wrapper and
+# keep upstream file names (they follow the app id and changed in the past)
+for desktop in usr/share/applications/*.desktop; do
+  sed -i 's|^Exec=.*|Exec=__NAME__ %U|' "$desktop"
+  install -Dpm644 "$desktop" "%{buildroot}%{_datadir}/applications/${desktop##*/}"
+done
 
 for png in usr/share/icons/hicolor/*/apps/*.png; do
   install -Dpm644 "$png" "%{buildroot}%{_datadir}/icons/hicolor/${png#*hicolor/}"
 done
 
+# Upstream churns optional payload metadata: ship what is present
+for meta in usr/share/metainfo/*.metainfo.xml; do
+  [ -f "$meta" ] || continue
+  install -Dpm644 "$meta" "%{buildroot}%{_datadir}/metainfo/${meta##*/}"
+  echo "%{_datadir}/metainfo/${meta##*/}" >> "$filelist"
+done
+for lic in LICENSE.electron.txt LICENSES.chromium.html; do
+  [ -f "__PAYLOAD_DIR__/$lic" ] || continue
+  install -Dpm644 "__PAYLOAD_DIR__/$lic" "%{buildroot}%{_datadir}/licenses/%{name}/$lic"
+  echo "%{_datadir}/licenses/%{name}/$lic" >> "$filelist"
+done
+
 install -pm644 %{SOURCE1} LICENSE
-cp -a __PAYLOAD_DIR__/LICENSE.electron.txt __PAYLOAD_DIR__/LICENSES.chromium.html .
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 
-%files
-%license LICENSE LICENSE.electron.txt LICENSES.chromium.html
-%{_bindir}/__NAME__
+%files -f %{_builddir}/%{name}-files.txt
+%license LICENSE
 %{_libdir}/__NAME__/
 %{_datadir}/applications/*.desktop
 %dir %{_datadir}/icons/hicolor

@@ -86,6 +86,11 @@ exec %{_libdir}/hydra-launcher/hydralauncher "\$@"
 EOF
 chmod 755 %{buildroot}%{_bindir}/hydralauncher
 
+# rpm rejects an empty -f list; seed it with the wrapper we always install
+filelist=%{_builddir}/%{name}-files.txt
+: > "$filelist"
+echo "%{_bindir}/hydralauncher" >> "$filelist"
+
 # Upstream desktop Exec points into the bundle; rewrite to our wrapper
 sed -i 's|^Exec=.*|Exec=hydralauncher %U|' usr/share/applications/hydralauncher.desktop
 install -Dpm644 usr/share/applications/hydralauncher.desktop \
@@ -96,16 +101,20 @@ for png in usr/share/icons/hicolor/*/apps/*.png; do
 done
 
 install -pm644 %{SOURCE1} LICENSE
-cp -a opt/Hydra/LICENSE.electron.txt opt/Hydra/LICENSES.chromium.html .
+# Electron-builder optional notice files: ship them only when present
+for lic in LICENSE.electron.txt LICENSES.chromium.html; do
+  [ -f "opt/Hydra/$lic" ] || continue
+  install -Dpm644 "opt/Hydra/$lic" "%{buildroot}%{_datadir}/licenses/%{name}/$lic"
+  echo "%{_datadir}/licenses/%{name}/$lic" >> "$filelist"
+done
 cp -a opt/Hydra/resources/legendary/LICENSE legendary-LICENSE
 cp -a opt/Hydra/resources/legendary/NOTICE.md legendary-NOTICE.md
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 
-%files
-%license LICENSE LICENSE.electron.txt LICENSES.chromium.html legendary-LICENSE legendary-NOTICE.md
-%{_bindir}/hydralauncher
+%files -f %{_builddir}/%{name}-files.txt
+%license LICENSE legendary-LICENSE legendary-NOTICE.md
 %{_libdir}/hydra-launcher/
 %{_datadir}/applications/hydralauncher.desktop
 %dir %{_datadir}/icons/hicolor

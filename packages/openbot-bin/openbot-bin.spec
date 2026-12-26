@@ -81,6 +81,11 @@ exec "$appdir/openbot" "$@"
 EOF
 chmod 755 %{buildroot}%{_bindir}/openbot
 
+# rpm rejects an empty -f list; seed it with the wrapper we always install
+filelist=%{_builddir}/%{name}-files.txt
+: > "$filelist"
+echo "%{_bindir}/openbot" >> "$filelist"
+
 # Upstream desktop Exec points at the AppImage AppRun; rewrite to our wrapper
 install -Dpm644 squashfs-root/openbot.desktop \
   %{buildroot}%{_datadir}/applications/openbot.desktop
@@ -91,14 +96,18 @@ install -Dpm644 %{SOURCE2} \
   %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/openbot.svg
 
 install -pm644 %{SOURCE1} LICENSE
-cp -a squashfs-root/LICENSE.electron.txt squashfs-root/LICENSES.chromium.html .
+# Electron-builder optional notice files: ship them only when present
+for lic in LICENSE.electron.txt LICENSES.chromium.html; do
+  [ -f "squashfs-root/$lic" ] || continue
+  install -Dpm644 "squashfs-root/$lic" "%{buildroot}%{_datadir}/licenses/%{name}/$lic"
+  echo "%{_datadir}/licenses/%{name}/$lic" >> "$filelist"
+done
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/openbot.desktop
 
-%files
-%license LICENSE LICENSE.electron.txt LICENSES.chromium.html
-%{_bindir}/openbot
+%files -f %{_builddir}/%{name}-files.txt
+%license LICENSE
 %{_libdir}/openbot/
 %{_datadir}/applications/openbot.desktop
 %dir %{_datadir}/icons/hicolor
