@@ -25,9 +25,9 @@ packages to OBS, where they are built.
 
 | package | repos | OBS |
 |---|---|---|
-| opencode-desktop-bin | opensuse slowroll x86_64: failed<br>tumbleweed x86_64: failed | [package](https://build.opensuse.org/package/show/home:caiobruno/opencode-desktop-bin) |
+| opencode-desktop-bin | opensuse slowroll x86_64: unresolvable<br>tumbleweed x86_64: failed | [package](https://build.opensuse.org/package/show/home:caiobruno/opencode-desktop-bin) |
 
-*Updated 2026-12-26 13:38 UTC*
+*Updated 2026-12-26 13:41 UTC*
 <!-- build-status end -->
 
 ## Per-package build
