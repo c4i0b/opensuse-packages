@@ -114,6 +114,29 @@ check-filelist FAILs if dirs under `%{_datadir}/icons/hicolor/*/apps/`,
 `%{_datadir}/zsh/` or `%{_datadir}/fish/` are not owned by the package.
 `just lint` catches this before pushing.
 
+## Upstream-churned optional payload
+
+Patch releases rename, drop and reintroduce files without warning:
+
+- **Fish plugins** drop vendor dirs between releases (autopair 2.1.0
+  ships only `conf.d`). The guarded `install_vendor` helper skips missing
+  dirs, so %files must be derived from what %install actually placed in
+  the buildroot: write the paths (with `%dir` lines) to
+  `%{_builddir}/%{name}-files.txt`, assert it is non-empty and use
+  `%files -f`. A hardcoded glob fails `Directory not found` (linter rule
+  `guarded-install-filelist`).
+- **Electron / RPM repackage payloads** churn metadata too
+  (opencode-desktop-bin 2.6.7 dropped `usr/share/metainfo` and the
+  electron-builder `LICENSE.electron.txt`/`LICENSES.chromium.html`
+  notices, gained a second desktop entry, and made the bundled launcher
+  a symlink into the CLI package). Loop `usr/share/applications/*.desktop`,
+  install metainfo and notices only when present (`[ -f ... ] || continue`)
+  into `%{_datadir}/metainfo` / `%{_datadir}/licenses/%{name}`, seed a
+  generated `%files -f` list with the wrapper (rpm rejects an empty list),
+  derive the launcher from the bundle instead of parsing desktop files,
+  and add `Requires:` for a CLI the bundle symlinks to (linter rule
+  `optional-upstream-metadata`).
+
 ## ExclusiveArch
 
 Archful `-bin` packages must declare `ExclusiveArch` matching the

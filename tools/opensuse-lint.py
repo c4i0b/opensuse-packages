@@ -856,6 +856,78 @@ def check_upstream_asset_copy(spec: SpecModel) -> list[Finding]:
     return out
 
 
+def check_guarded_install_filelist(spec: SpecModel) -> list[Finding]:
+    # red: fish-autopair 2.1.0 dropped functions/ and completions/ from
+    # upstream. install_vendor() skips missing dirs (`[ -d "$1" ] || return 0`)
+    # but %files hardcoded globs under vendor_functions.d, so rpmbuild failed
+    # with "Directory not found: .../vendor_functions.d". An install that
+    # tolerates missing upstream dirs must derive its %files from what was
+    # actually installed (`%files -f %{_builddir}/%{name}-files.txt`).
+    guard = re.search(r'\[\s*-d\s+"?\$1"?\s*\]\s*\|\|\s*return\s+0', spec.text)
+    if not guard:
+        return []
+    if re.search(r'^%files\s+-f\s', spec.text, re.M):
+        return []
+    line = spec.text[:guard.start()].count("\n") + 1
+    return [Finding(FAIL, "guarded-install-filelist",
+        "%install skips missing optional upstream dirs (`[ -d \"$1\" ] || "
+        "return 0`) while %files hardcodes file paths: a bump that drops "
+        "one fails with 'Directory/File not found' (red: fish-autopair "
+        "2.1.0 dropped functions/completions). Generate the file list from "
+        "what %install placed in the buildroot and use `%files -f "
+        "%{_builddir}/%{name}-files.txt` with a non-empty assertion.",
+        line=line)]
+
+
+def check_optional_upstream_metadata(spec: SpecModel) -> list[Finding]:
+    # red: opencode-desktop-bin 2.6.7 dropped
+    # usr/share/metainfo/ai.opencode.desktop.metainfo.xml and the extra
+    # Electron license notices without a version-major bump; hardcoded
+    # install/cp/%license entries then died in %install/%files. Optional
+    # payload metadata must be installed only when present and tracked in a
+    # generated file list.
+    out = []
+    in_install = False
+    in_files = False
+    for i, ln in enumerate(spec.lines, 1):
+        if _is_section(ln):
+            in_install = ln.strip().lower().startswith("%install")
+            in_files = ln.strip().lower().startswith("%files")
+            continue
+        s = ln.strip()
+        if s.startswith("#"):
+            continue
+        if in_install:
+            if re.search(r'(?:install|cp)\b.*\busr/share/metainfo/[^\s"\'*]+', s):
+                out.append(Finding(FAIL, "optional-upstream-metadata",
+                    "hardcoded usr/share/metainfo file installed "
+                    "unconditionally: upstream drops/renames it in a patch "
+                    "release and %install dies 'cannot stat' (red: "
+                    "opencode-desktop-bin 2.6.7). Loop the glob, skip "
+                    "`[ -f \"$meta\" ] || continue`, and register present "
+                    "files in a generated %files -f list.", line=i))
+            if re.search(r'\bcp\s+.*(?:LICENSE\.electron\.txt|'
+                         r'LICENSES\.chromium\.html)', s):
+                out.append(Finding(FAIL, "optional-upstream-metadata",
+                    "hardcoded Electron license notices copied "
+                    "unconditionally: electron-builder stopped shipping "
+                    "LICENSE.electron.txt/LICENSES.chromium.html (red: "
+                    "opencode-desktop-bin 2.6.7). Guard each with "
+                    "`[ -f ... ] || continue` into "
+                    "%{_datadir}/licenses/%{name}/ and register present "
+                    "files in a generated %files -f list.", line=i))
+        if in_files and s.startswith("%license") and re.search(
+                r'\b(?:LICENSE\.electron\.txt|LICENSES\.chromium\.html)\b', s):
+            out.append(Finding(FAIL, "optional-upstream-metadata",
+                "static %license lists Electron-builder optional notices "
+                "(LICENSE.electron.txt/LICENSES.chromium.html): when "
+                "upstream stops shipping them %files fails 'File not "
+                "found' (red: opencode-desktop-bin 2.6.7). Install them "
+                "conditionally and add present paths to the generated "
+                "file list.", line=i))
+    return out
+
+
 def check_vendored_git_rev_guard(spec: SpecModel) -> list[Finding]:
     # red: wordcraft 0.21.0 — harfbuzz-subset-sys (a git crate in rust/)
     # references ../../src from its flattened vendor dir, so the build
@@ -1062,6 +1134,8 @@ _CHECKS = [
     check_node_major_pin,
     check_cargo_job_flag,
     check_upstream_asset_copy,
+    check_guarded_install_filelist,
+    check_optional_upstream_metadata,
     check_vendored_git_rev_guard,
     check_lockfile_version,
     check_upstream_vendored,

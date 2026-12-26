@@ -358,6 +358,79 @@ done
         self.assertEqual(lint.check_upstream_asset_copy(spec), [])
 
 
+class GuardedInstallFilelistChecks(LintFixture):
+    def test_guarded_install_with_hardcoded_files_fails(self):
+        # red: fish-autopair 2.1.0 dropped functions/, %files still listed it
+        spec = self.spec_with(extra="""
+%install
+install_vendor() {
+  [ -d "$1" ] || return 0
+  for f in "$1"/*.fish; do install -Dm644 "$f" "%{buildroot}%{_datadir}/fish/vendor_$2/"; done
+}
+install_vendor conf.d conf.d
+%files
+%dir %{_datadir}/fish
+%{_datadir}/fish/vendor_functions.d/*.fish
+""")
+        self.assertTrue(has_fail(lint.check_guarded_install_filelist(spec),
+                                 "guarded-install-filelist"))
+
+    def test_guarded_install_with_generated_filelist_ok(self):
+        spec = self.spec_with(extra="""
+%install
+install_vendor() {
+  [ -d "$1" ] || return 0
+  for f in "$1"/*.fish; do install -Dm644 "$f" "%{buildroot}%{_datadir}/fish/vendor_$2/"; done
+}
+install_vendor conf.d conf.d
+%files -f %{_builddir}/%{name}-files.txt
+%dir %{_datadir}/fish
+""")
+        self.assertEqual(lint.check_guarded_install_filelist(spec), [])
+
+
+class OptionalUpstreamMetadataChecks(LintFixture):
+    def test_hardcoded_metainfo_install_fails(self):
+        # red: opencode-desktop-bin 2.6.7 dropped the metainfo XML
+        spec = self.spec_with(extra="""
+%install
+install -Dpm644 usr/share/metainfo/ai.opencode.desktop.metainfo.xml \\
+  %{buildroot}%{_datadir}/metainfo/ai.opencode.desktop.metainfo.xml
+""")
+        self.assertTrue(has_fail(lint.check_optional_upstream_metadata(spec),
+                                 "optional-upstream-metadata"))
+
+    def test_unguarded_electron_notices_fails(self):
+        spec = self.spec_with(extra="""
+%install
+cp -a opt/OpenCode/LICENSE.electron.txt opt/OpenCode/LICENSES.chromium.html .
+%files
+%license LICENSE LICENSE.electron.txt LICENSES.chromium.html
+""")
+        findings = lint.check_optional_upstream_metadata(spec)
+        self.assertGreaterEqual(len(findings), 2)
+        self.assertTrue(has_fail(findings, "optional-upstream-metadata"))
+
+    def test_optional_metadata_loops_ok(self):
+        spec = self.spec_with(extra="""
+%install
+: > %{_builddir}/%{name}-files.txt
+for meta in usr/share/metainfo/*.metainfo.xml; do
+  [ -f "$meta" ] || continue
+  install -Dpm644 "$meta" "%{buildroot}%{_datadir}/metainfo/${meta##*/}"
+  echo "%{_datadir}/metainfo/${meta##*/}" >> %{_builddir}/%{name}-files.txt
+done
+for lic in LICENSE.electron.txt LICENSES.chromium.html; do
+  [ -f "opt/OpenCode/$lic" ] || continue
+  install -Dpm644 "opt/OpenCode/$lic" "%{buildroot}%{_datadir}/licenses/%{name}/$lic"
+  echo "%{_datadir}/licenses/%{name}/$lic" >> %{_builddir}/%{name}-files.txt
+done
+%files -f %{_builddir}/%{name}-files.txt
+%license LICENSE
+""")
+        self.assertEqual(lint.check_optional_upstream_metadata(spec), [])
+
+
 class VendoredGitRevChecks(LintFixture):
     def test_pinned_git_source_without_guard_fails(self):
         # red: wordcraft 0.21.0 — Cargo.lock can move the harfbuzz pin while
