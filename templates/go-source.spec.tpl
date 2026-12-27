@@ -12,6 +12,9 @@
 #       <param name="revision">v__VERSION__</param>
 #       <param name="versionformat">@PARENT_TAG@</param>
 #       <param name="versionrewrite-pattern">v(.*)</param>
+#       <!-- ignore non-release tags on the same commit (deckcraft grew
+#            untagged-<hash>, which @PARENT_TAG@ picked instead of v0.21.0) -->
+#       <param name="match-tag">v*</param>
 #     </service>
 #     <service name="set_version"/>
 #     <service name="recompress">

@@ -13,6 +13,9 @@
 #       <param name="versionformat">@PARENT_TAG@</param>
 #       <param name="versionrewrite-pattern">v(.*)</param>
 #       <param name="versionrewrite-replacement">\1</param>
+#       <!-- ignore non-release tags on the same commit (deckcraft grew
+#            untagged-<hash>, which @PARENT_TAG@ picked instead of v0.21.0) -->
+#       <param name="match-tag">v*</param>
 #       <param name="exclude">.git</param>
 #     </service>
 #     <service name="recompress" mode="serveronly">
@@ -51,6 +54,9 @@
 # - v-prefixed git tags: @PARENT_TAG@ yields "v0.20.1" and set_version FAILs
 #   "unable to detect the version"; versionprefix PREPENDS (wrong tool).
 #   Strip with versionrewrite-pattern/replacement (red: designcraft rev 1).
+#   Also set `<param name="match-tag">v*</param>`: an extra tag on the same
+#   commit (deckcraft's untagged-<hash>) is otherwise picked instead and
+#   fails the version rewrite (red: deckcraft 0.21.0).
 # - %cargo_build comes from cargo-packaging (linter enforces the BuildRequires).
 # - GUI-specific lessons (validated by cadcraft/designcraft):
 #   - Rust ELF binaries declare no automatic deps on the libs winit/wgpu

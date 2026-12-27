@@ -32,6 +32,11 @@ that model at 0.25.1).
   `<param name="versionrewrite-replacement">\1</param>`.
 - The parameter is `versionrewrite-pattern` (dash); the gateway rejects
   `versionrewrite_regex`/`versionrewriteregix` spellings.
+- Add `<param name="match-tag">v*</param>` alongside `@PARENT_TAG@`. An
+  extra tag on the release commit (deckcraft 0.21.0 also carries
+  `untagged-<hash>`) can be the one `git describe` returns; the rewrite
+  then misses and `set_version` fails "unable to detect the version".
+  `match-tag` restricts tag discovery to release tags (red: deckcraft).
 
 ## `%cargo_build` is parametric — brace it
 

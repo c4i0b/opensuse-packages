@@ -71,9 +71,12 @@ layout, quirks. Reference the UPSTREAM project by its GitHub URL
    vendor, etc.) → flag to ask (below). Upstream release artifacts of the
    project itself are fine.
 7. **Versioning traps**: v-prefixed tags need `versionrewrite-pattern`/
-   `replacement` in `_service`; no tags at all → pin commit + literal
-   `versionformat` (see `packages/crunch`) and note it in the `.changes`
-   entry; date tags → `tools/bump-date-tag.sh` model.
+   `replacement` plus `<param name="match-tag">v*</param>` in `_service`
+   (a non-release tag on the same commit, e.g. `untagged-<hash>`, can
+   otherwise be picked by `@PARENT_TAG@` — red: deckcraft 0.21.0); no tags
+   at all → pin commit + literal `versionformat` (see `packages/crunch`)
+   and note it in the `.changes` entry; date tags →
+   `tools/bump-date-tag.sh` model.
 8. **Fedora-isms to drop**: `%{?dist}`, `%autochangelog`, SELinux,
    `%_fontbasedir`, `fonts-srpm-macros`, Fedora conditionals, bare
    `%pyproject_wheel` (use `%python3_*` macros), `%make_build`/`%make_install`

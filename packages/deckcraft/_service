@@ -5,6 +5,10 @@
     <param name="revision">v0.21.0</param>
     <param name="versionformat">@PARENT_TAG@</param>
     <param name="versionrewrite-pattern">v(.*)</param>
+    <!-- upstream also tags the release commit untagged-<hash>, which
+         @PARENT_TAG@ can pick instead of v0.21.0 and set_version then fails
+         ("unable to detect the version"); restrict tag discovery to releases -->
+    <param name="match-tag">v*</param>
     <param name="exclude">.git</param>
   </service>
   <service name="recompress" mode="serveronly">

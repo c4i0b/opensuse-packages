@@ -17,6 +17,9 @@
 #       <param name="versionformat">@PARENT_TAG@</param>
 #       <!-- v-prefixed tags: strip or set_version cannot detect the version -->
 #       <param name="versionrewrite-pattern">v(.*)</param>
+#       <!-- ignore non-release tags on the same commit (deckcraft grew
+#            untagged-<hash>, which @PARENT_TAG@ picked instead of v0.21.0) -->
+#       <param name="match-tag">v*</param>
 #       <param name="exclude">.git</param>
 #     </service>
 #     <service name="recompress" mode="serveronly">
