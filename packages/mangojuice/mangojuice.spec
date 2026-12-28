@@ -1,5 +1,5 @@
 Name:           mangojuice
-Version:        1.0.0
+Version:        1.0.1
 Release:        0
 Summary:        A convenient alternative to GOverlay for configuring MangoHud
 License:        GPL-3.0-or-later
