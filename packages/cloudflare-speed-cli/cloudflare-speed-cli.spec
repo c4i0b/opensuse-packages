@@ -1,5 +1,5 @@
 Name:           cloudflare-speed-cli
-Version:        1.0.12
+Version:        1.1.1
 Release:        0
 Summary:        Cloudflare-based internet speed test with optional TUI
 License:        GPL-3.0-only
