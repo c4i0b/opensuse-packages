@@ -1,5 +1,5 @@
 Name:           nuclei
-Version:        3.11.1
+Version:        3.12.0
 Release:        0
 Summary:        Fast and customizable vulnerability scanner based on simple YAML based DSL
 License:        MIT
